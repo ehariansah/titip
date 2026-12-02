@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TitipFile — Transfer File Cepat Tanpa Login</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Pustaka JSZip untuk mengemas folder otomatis menjadi .zip -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+  <!-- Bar Header Utama -->
+  <header class="top-bar">
+    <div class="brand" id="btnHome" title="Kembali ke Quick Access">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <span>TitipFile</span>
+    </div>
+
+    <form class="room-box" id="roomForm" autocomplete="off">
+      <input
+        type="text"
+        id="roomInput"
+        placeholder="Ketik nama Room privat (sensitif huruf besar/kecil)..."
+        aria-label="Nama Room Privat"
+      />
+      <button type="submit" id="btnOpenRoom">Buka</button>
+    </form>
+  </header>
+
+  <!-- Banner Status Mode (Quick Access vs Room Privat) & Tombol Share -->
+  <section class="mode-banner" id="modeBanner">
+    <div class="mode-info">
+      <span class="badge badge-public" id="modeBadge">QUICK ACCESS • PUBLIK</span>
+      <span class="mode-desc" id="modeDesc">
+        <strong>Peringatan:</strong> Ruang publik terbuka. Jangan unggah file rahasia atau sensitif di sini! File otomatis terhapus dalam <strong>10 menit</strong>.
+      </span>
+    </div>
+    <div class="mode-actions">
+      <button type="button" class="btn-outline" id="btnShareLink">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+        </svg>
+        <span id="shareBtnText">Bagikan Tautan</span>
+      </button>
+      <button type="button" class="btn-danger-ghost hidden" id="btnExitRoom">Keluar Room</button>
+    </div>
+  </section>
+
+  <!-- Area Utama (Dropzone & File Explorer) -->
+  <main class="workspace" id="dropZone">
+    <!-- Overlay saat drag file dari luar -->
+    <div class="drag-overlay hidden" id="dragOverlay">
+      <div class="drag-box">
+        <p>Lepaskan file atau folder di sini untuk langsung mengunggah</p>
+      </div>
+    </div>
+
+    <!-- Input Tersembunyi untuk File & Folder -->
+    <input type="file" id="fileInput" multiple hidden />
+    <input type="file" id="folderInput" webkitdirectory directory multiple hidden />
+
+    <!-- Tampilan Kosong (Sebelum ada file) -->
+    <div class="empty-state" id="emptyState">
+      <div class="upload-card">
+        <div class="upload-icon">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <h2>Seret & Lepaskan File atau Folder di Sini</h2>
+        <p class="sub-hint">Mendukung semua jenis file (foto, dokumen, video, arsip, dll) & folder (maks. 7 MB per unggahan)</p>
+        <div class="upload-buttons">
+          <button type="button" class="btn-primary" id="btnSelectFiles">Pilih File</button>
+          <button type="button" class="btn-secondary" id="btnSelectFolder">Pilih Folder</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tampilan File Explorer (Saat sudah ada file) -->
+    <div class="explorer-container hidden" id="explorerContainer">
+      <!-- Toolbar Explorer -->
+      <div class="explorer-toolbar">
+        <div class="toolbar-left">
+          <label class="select-all-wrap">
+            <input type="checkbox" id="selectAllCheckbox" />
+            <span>Pilih Semua (<span id="totalCount">0</span>)</span>
+          </label>
+          <span class="selected-counter hidden" id="selectedCounter">0 dipilih</span>
+        </div>
+
+        <div class="toolbar-right">
+          <!-- Aksi saat ada file dipilih -->
+          <div class="selection-actions hidden" id="selectionActions">
+            <button type="button" class="btn-success" id="btnDownloadSelected">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Download
+            </button>
+            <button type="button" class="btn-danger" id="btnDeleteSelected">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              </svg>
+              Hapus
+            </button>
+          </div>
+
+          <!-- Tombol Tambah File Lagi -->
+          <div class="add-more-actions">
+            <button type="button" class="btn-primary btn-sm" id="btnAddFiles">+ File</button>
+            <button type="button" class="btn-secondary btn-sm" id="btnAddFolder">+ Folder</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daftar Item Ala File Explorer -->
+      <div class="file-list-header">
+        <div class="col-check"></div>
+        <div class="col-name">Nama Berkas</div>
+        <div class="col-size">Ukuran</div>
+        <div class="col-ttl">Sisa Waktu</div>
+      </div>
+      <div class="file-list" id="fileList"></div>
+    </div>
+
+    <!-- Indikator Progres Unggah -->
+    <div class="upload-progress hidden" id="uploadProgress">
+      <div class="spinner"></div>
+      <span id="uploadProgressText">Mengunggah berkas...</span>
+    </div>
+  </main>
+
+  <!-- Toast Notifikasi -->
+  <div class="toast hidden" id="toast"></div>
+
+  <!-- Firebase App Logic -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
