@@ -7,6 +7,8 @@
   <link rel="stylesheet" href="style.css" />
   <!-- Pustaka JSZip untuk mengemas folder otomatis menjadi .zip -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- Pustaka QRCode.js untuk Generator QR Code otomatis -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
   <!-- Bar Header Utama -->
@@ -31,7 +33,7 @@
     </form>
   </header>
 
-  <!-- Banner Status Mode (Quick Access vs Room Privat) & Tombol Share -->
+  <!-- Banner Status Mode (Quick Access vs Room Privat) & Tombol Share / QR -->
   <section class="mode-banner" id="modeBanner">
     <div class="mode-info">
       <span class="badge badge-public" id="modeBadge">QUICK ACCESS • PUBLIK</span>
@@ -40,6 +42,13 @@
       </span>
     </div>
     <div class="mode-actions">
+      <button type="button" class="btn-outline" id="btnShowQr" title="Tampilkan QR Code Tautan">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+          <rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-7"/>
+        </svg>
+        <span>QR Code</span>
+      </button>
       <button type="button" class="btn-outline" id="btnShareLink">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
@@ -51,7 +60,7 @@
     </div>
   </section>
 
-  <!-- Area Utama (Dropzone & File Explorer) -->
+  <!-- Area Utama (Live Clipboard, Dropzone & File Explorer) -->
   <main class="workspace" id="dropZone">
     <!-- Overlay saat drag file dari luar -->
     <div class="drag-overlay hidden" id="dragOverlay">
@@ -59,6 +68,19 @@
         <p>Lepaskan file atau folder di sini untuk langsung mengunggah</p>
       </div>
     </div>
+
+    <!-- Fitur Quick Text / Live Clipboard -->
+    <section class="clipboard-panel" aria-label="Quick Text dan Live Clipboard">
+      <div class="clipboard-input-row">
+        <textarea
+          id="quickTextInput"
+          rows="1"
+          placeholder="Quick Text / Live Clipboard: Tempel tautan, kode, atau catatan singkat di sini untuk dibagikan instan..."
+        ></textarea>
+        <button type="button" class="btn-primary btn-sm" id="btnSendText">Kirim Teks</button>
+      </div>
+      <div class="clipboard-list hidden" id="clipboardList"></div>
+    </section>
 
     <!-- Input Tersembunyi untuk File & Folder -->
     <input type="file" id="fileInput" multiple hidden />
@@ -139,6 +161,23 @@
       <span id="uploadProgressText">Mengunggah berkas...</span>
     </div>
   </main>
+
+  <!-- Modal QR Code Tautan -->
+  <div class="modal-backdrop hidden" id="qrModal">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+      <div class="modal-header">
+        <h3 id="qrModalTitle">Pindai QR Code</h3>
+        <button type="button" class="modal-close" id="btnCloseQr" aria-label="Tutup">&times;</button>
+      </div>
+      <p class="modal-subtitle" id="qrModalSubtitle">Pindai menggunakan kamera HP untuk langsung membuka halaman ini.</p>
+      <div class="qr-canvas-wrap" id="qrCodeContainer"></div>
+      <div class="qr-url-preview" id="qrUrlPreview"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary btn-sm" id="btnDownloadQr">Unduh QR (.png)</button>
+        <button type="button" class="btn-primary btn-sm" id="btnCopyQrUrl">Salin Tautan</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Toast Notifikasi -->
   <div class="toast hidden" id="toast"></div>
