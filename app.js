@@ -640,6 +640,26 @@ roomForm.addEventListener("submit", (e) => {
 
 btnShareLink.addEventListener("click", async () => {
   const url = getActiveShareUrl();
+  const shareData = {
+    title: currentRoomName ? `DITITIP - Room Privat` : `DITITIP - Titip File`,
+    text: currentRoomName
+      ? `Buka tautan Room Privat di DITITIP untuk mengunduh berkas:`
+      : `Buka DITITIP untuk mengirim atau mengunduh berkas sementara:`,
+    url: url
+  };
+
+  // Jika browser/HP mendukung Web Share API, buka menu berbagi bawaan sistem
+  if (navigator.share) {
+    try {
+      await navigator.share(shareData);
+      return;
+    } catch (err) {
+      // Jika pengguna menutup menu share (AbortError), hentikan tanpa pesan error
+      if (err.name === "AbortError") return;
+    }
+  }
+
+  // Cadangan (fallback) untuk browser desktop yang tidak mendukung menu share bawaan
   try {
     await navigator.clipboard.writeText(url);
     showToast(
