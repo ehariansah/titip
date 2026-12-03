@@ -746,7 +746,7 @@ setInterval(() => {
   let hasExpiredFile = false;
   let hasExpiredClip = false;
 
-  document.querySelectorAll(".col-ttl, .clip-ttl").forEach((el) => {
+  document.querySelectorAll("[data-expires]").forEach((el) => {
     const expiresAt = Number(el.dataset.expires);
     const rem = expiresAt - now;
     if (rem <= 0) {
