@@ -641,10 +641,6 @@ roomForm.addEventListener("submit", (e) => {
 btnShareLink.addEventListener("click", async () => {
   const url = getActiveShareUrl();
   const shareData = {
-    title: currentRoomName ? `DITITIP - Room Privat` : `DITITIP - Titip File`,
-    text: currentRoomName
-      ? `Buka tautan Room Privat di DITITIP untuk mengunduh berkas:`
-      : `Buka DITITIP untuk mengirim atau mengunduh berkas sementara:`,
     url: url
   };
 
