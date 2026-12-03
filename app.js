@@ -138,7 +138,7 @@ async function switchMode(roomName = "") {
     modeBadge.className = "badge badge-public";
     modeBadge.textContent = "QUICK ACCESS • PUBLIK";
     modeDesc.innerHTML =
-      "<strong>Peringatan:</strong> Ruang publik terbuka. Jangan unggah file rahasia atau sensitif di sini! File otomatis terhapus dalam <strong>10 menit</strong>.";
+      "<strong>Peringatan:</strong> Ruang publik terbuka. Jangan unggah file rahasia atau sensitif di sini! Gunakan room privat untuk mengirim file sensitif.";
     shareBtnText.textContent = "Bagikan Web Utama";
     btnExitRoom.classList.add("hidden");
 
