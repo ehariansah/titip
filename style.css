@@ -474,6 +474,18 @@ button {
   gap: 8px;
 }
 
+/* Horizontal Scroll Wrapper untuk Tabel Explorer di Layar Sempit */
+.file-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.file-list-header,
+.file-row {
+  min-width: 560px;
+}
+
 .file-list-header {
   display: grid;
   grid-template-columns: 36px 1fr 100px 110px;
@@ -523,10 +535,14 @@ button {
   gap: 10px;
   font-weight: 500;
   font-size: 0.94rem;
+  min-width: 0;
+  padding-right: 16px;
+}
+
+.col-name span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding-right: 12px;
 }
 
 .file-icon {
@@ -671,12 +687,6 @@ button {
 }
 
 @media (max-width: 640px) {
-  .file-list-header, .file-row {
-    grid-template-columns: 32px 1fr 80px;
-  }
-  .col-size {
-    display: none;
-  }
   .selection-actions {
     border-right: none;
     padding-right: 0;
