@@ -150,6 +150,7 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 /* Buttons */
@@ -227,10 +228,113 @@ button {
   position: relative;
   display: flex;
   flex-direction: column;
+  gap: 16px;
   padding: 20px;
   max-width: 1100px;
   width: 100%;
   margin: 0 auto;
+}
+
+/* Quick Text / Live Clipboard */
+.clipboard-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
+}
+
+.clipboard-input-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.clipboard-input-row textarea {
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  resize: vertical;
+  min-height: 38px;
+  max-height: 140px;
+  outline: none;
+  line-height: 1.4;
+  transition: border-color 0.15s;
+}
+
+.clipboard-input-row textarea:focus {
+  border-color: var(--primary);
+}
+
+.clipboard-list {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.clip-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.clip-content {
+  flex: 1;
+  font-size: 0.88rem;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 90px;
+  overflow-y: auto;
+}
+
+.clip-meta-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.clip-ttl {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin-right: 4px;
+}
+
+.btn-clip-copy {
+  background: var(--surface);
+  color: var(--primary);
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  border-radius: 6px;
+}
+.btn-clip-copy:hover {
+  background: #eff6ff;
+  border-color: var(--primary);
+}
+
+.btn-clip-del {
+  background: transparent;
+  color: var(--muted);
+  padding: 4px 7px;
+  font-size: 0.85rem;
+  border-radius: 6px;
+}
+.btn-clip-del:hover {
+  color: var(--danger);
+  background: #fee2e2;
 }
 
 .drag-overlay {
@@ -441,6 +545,86 @@ button {
   color: #475569;
 }
 
+/* Modal QR Code */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(2px);
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-card {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 22px;
+  max-width: 360px;
+  width: 100%;
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.18);
+  text-align: center;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.modal-header h3 {
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+.modal-close {
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.4rem;
+  line-height: 1;
+  padding: 2px 6px;
+}
+.modal-close:hover {
+  color: var(--text);
+}
+
+.modal-subtitle {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+.qr-canvas-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+
+.qr-url-preview {
+  font-size: 0.78rem;
+  color: var(--muted);
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  word-break: break-all;
+  margin-bottom: 16px;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
 /* Upload Progress */
 .upload-progress {
   position: fixed;
@@ -483,7 +667,7 @@ button {
   border-radius: 10px;
   font-size: 0.9rem;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
-  z-index: 70;
+  z-index: 90;
 }
 
 @media (max-width: 640px) {
