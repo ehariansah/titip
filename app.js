@@ -27,12 +27,15 @@ const db = getDatabase(app);
 const QUICK_TTL_MS = 10 * 60 * 1000;        // 10 menit
 const ROOM_TTL_MS = 24 * 60 * 60 * 1000;    // 24 jam
 const MAX_FILE_BYTES = 7 * 1024 * 1024;     // 7 MB (aman untuk batas 10 MB Realtime DB setelah Base64)
+const MAX_TEXT_CHARS = 20000;               // Batas 20.000 karakter per klip teks
 
 // State Aplikasi
 let currentRoomName = "";   // Nama asli room (case-sensitive)
 let currentRoomHash = "";   // Hash SHA-256 untuk path database
-let currentDbRef = null;
+let currentFilesRef = null;
+let currentClipsRef = null;
 let filesMap = {};          // { id: { name, size, type, dataUrl, uploadedAt, expiresAt } }
+let clipsMap = {};          // { id: { text, uploadedAt, expiresAt } }
 let selectedIds = new Set();
 let lastClickedIndex = -1;
 
@@ -43,9 +46,24 @@ const roomInput = document.getElementById("roomInput");
 const modeBanner = document.getElementById("modeBanner");
 const modeBadge = document.getElementById("modeBadge");
 const modeDesc = document.getElementById("modeDesc");
+const btnShowQr = document.getElementById("btnShowQr");
 const btnShareLink = document.getElementById("btnShareLink");
 const shareBtnText = document.getElementById("shareBtnText");
 const btnExitRoom = document.getElementById("btnExitRoom");
+
+// DOM Quick Text / Live Clipboard
+const quickTextInput = document.getElementById("quickTextInput");
+const btnSendText = document.getElementById("btnSendText");
+const clipboardList = document.getElementById("clipboardList");
+
+// DOM QR Modal
+const qrModal = document.getElementById("qrModal");
+const btnCloseQr = document.getElementById("btnCloseQr");
+const qrModalSubtitle = document.getElementById("qrModalSubtitle");
+const qrCodeContainer = document.getElementById("qrCodeContainer");
+const qrUrlPreview = document.getElementById("qrUrlPreview");
+const btnDownloadQr = document.getElementById("btnDownloadQr");
+const btnCopyQrUrl = document.getElementById("btnCopyQrUrl");
 
 const dropZone = document.getElementById("dropZone");
 const dragOverlay = document.getElementById("dragOverlay");
@@ -74,6 +92,12 @@ async function sha256(text) {
   return Array.from(new Uint8Array(hashBuffer))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
+}
+
+function getActiveShareUrl() {
+  return currentRoomName
+    ? `${window.location.origin}${window.location.pathname}#room=${encodeURIComponent(currentRoomName)}`
+    : `${window.location.origin}${window.location.pathname}`;
 }
 
 function showToast(msg) {
@@ -120,10 +144,11 @@ function getFileIcon(name) {
 
 // Perpindahan Mode: Quick Access vs Room Privat
 async function switchMode(roomName = "") {
-  if (currentDbRef) {
-    off(currentDbRef);
-  }
+  if (currentFilesRef) off(currentFilesRef);
+  if (currentClipsRef) off(currentClipsRef);
+
   filesMap = {};
+  clipsMap = {};
   selectedIds.clear();
   lastClickedIndex = -1;
 
@@ -132,43 +157,42 @@ async function switchMode(roomName = "") {
   if (!roomName) {
     currentRoomHash = "";
     roomInput.value = "";
-    currentDbRef = ref(db, "quick_access");
+    currentFilesRef = ref(db, "quick_access");
+    currentClipsRef = ref(db, "quick_clips");
 
     modeBanner.classList.remove("is-private");
     modeBadge.className = "badge badge-public";
     modeBadge.textContent = "QUICK ACCESS • PUBLIK";
     modeDesc.innerHTML =
       "<strong>Peringatan:</strong> Ruang publik terbuka. Jangan unggah file rahasia atau sensitif di sini! Gunakan room privat untuk mengirim file sensitif.";
-    shareBtnText.textContent = "Bagikan Web Utama";
+    shareBtnText.textContent = "Bagikan Tautan";
     btnExitRoom.classList.add("hidden");
 
-    // Bersihkan hash URL tanpa reload
     history.replaceState(null, "", window.location.pathname);
   } else {
     currentRoomHash = await sha256(roomName);
     roomInput.value = roomName;
-    currentDbRef = ref(db, `rooms/${currentRoomHash}/files`);
+    currentFilesRef = ref(db, `rooms/${currentRoomHash}/files`);
+    currentClipsRef = ref(db, `rooms/${currentRoomHash}/clips`);
 
     modeBanner.classList.add("is-private");
     modeBadge.className = "badge badge-private";
     modeBadge.textContent = `ROOM PRIVAT`;
-    modeDesc.innerHTML = `Terhubung ke room terproteksi. Seluruh berkas & room otomatis hangus dalam <strong>24 jam</strong>.`;
+    modeDesc.innerHTML = `Terhubung ke room terproteksi. Seluruh berkas, teks & room otomatis hangus dalam <strong>24 jam</strong>.`;
     shareBtnText.textContent = "Bagikan Tautan Room";
     btnExitRoom.classList.remove("hidden");
 
-    // Simpan nama room di hash URL agar tautan bisa dibagikan langsung
     history.replaceState(null, "", `#room=${encodeURIComponent(roomName)}`);
   }
 
-  // Dengarkan perubahan data secara real-time
-  onValue(currentDbRef, (snapshot) => {
+  // Dengarkan perubahan daftar file secara real-time
+  onValue(currentFilesRef, (snapshot) => {
     const val = snapshot.val() || {};
     const now = Date.now();
     const validFiles = {};
 
     Object.entries(val).forEach(([id, item]) => {
       if (item.expiresAt && item.expiresAt <= now) {
-        // Hapus otomatis item yang sudah kedaluwarsa
         const expiredRef = currentRoomHash
           ? ref(db, `rooms/${currentRoomHash}/files/${id}`)
           : ref(db, `quick_access/${id}`);
@@ -180,16 +204,221 @@ async function switchMode(roomName = "") {
 
     filesMap = validFiles;
 
-    // Bersihkan pilihan yang sudah tidak ada
     for (const id of selectedIds) {
       if (!filesMap[id]) selectedIds.delete(id);
     }
 
     renderExplorer();
   });
+
+  // Dengarkan perubahan Quick Text / Live Clipboard secara real-time
+  onValue(currentClipsRef, (snapshot) => {
+    const val = snapshot.val() || {};
+    const now = Date.now();
+    const validClips = {};
+
+    Object.entries(val).forEach(([id, item]) => {
+      if (item.expiresAt && item.expiresAt <= now) {
+        const expiredRef = currentRoomHash
+          ? ref(db, `rooms/${currentRoomHash}/clips/${id}`)
+          : ref(db, `quick_clips/${id}`);
+        remove(expiredRef);
+      } else {
+        validClips[id] = item;
+      }
+    });
+
+    clipsMap = validClips;
+    renderClipboard();
+  });
 }
 
-// Render Tampilan File Explorer
+// ==========================================
+// QUICK TEXT / LIVE CLIPBOARD
+// ==========================================
+async function sendQuickText() {
+  const text = quickTextInput.value.trim();
+  if (!text) {
+    showToast("Ketik atau tempel teks terlebih dahulu.");
+    return;
+  }
+  if (text.length > MAX_TEXT_CHARS) {
+    showToast("Teks terlalu panjang (maksimal 20.000 karakter).");
+    return;
+  }
+
+  try {
+    const now = Date.now();
+    const ttl = currentRoomHash ? ROOM_TTL_MS : QUICK_TTL_MS;
+    const targetRef = currentRoomHash
+      ? ref(db, `rooms/${currentRoomHash}/clips`)
+      : ref(db, "quick_clips");
+
+    const newClipRef = push(targetRef);
+    await set(newClipRef, {
+      text: text,
+      uploadedAt: now,
+      expiresAt: now + ttl
+    });
+
+    quickTextInput.value = "";
+    quickTextInput.style.height = "auto";
+    showToast("Teks berhasil dikirim ke clipboard!");
+  } catch (err) {
+    console.error(err);
+    showToast("Gagal mengirim teks.");
+  }
+}
+
+function renderClipboard() {
+  const entries = Object.entries(clipsMap).sort(
+    (a, b) => (b[1].uploadedAt || 0) - (a[1].uploadedAt || 0)
+  );
+
+  if (entries.length === 0) {
+    clipboardList.classList.add("hidden");
+    clipboardList.innerHTML = "";
+    return;
+  }
+
+  clipboardList.classList.remove("hidden");
+  clipboardList.innerHTML = "";
+
+  entries.forEach(([id, item]) => {
+    const row = document.createElement("div");
+    row.className = "clip-item";
+
+    const contentEl = document.createElement("div");
+    contentEl.className = "clip-content";
+    contentEl.textContent = item.text; // textContent aman dari XSS
+
+    const metaActions = document.createElement("div");
+    metaActions.className = "clip-meta-actions";
+
+    const ttlSpan = document.createElement("span");
+    ttlSpan.className = "clip-ttl";
+    ttlSpan.dataset.expires = item.expiresAt;
+    ttlSpan.textContent = formatRemaining((item.expiresAt || Date.now()) - Date.now());
+
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "btn-clip-copy";
+    copyBtn.textContent = "Salin";
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(item.text);
+        showToast("Teks disalin ke clipboard perangkat!");
+      } catch {
+        prompt("Salin teks berikut:", item.text);
+      }
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "btn-clip-del";
+    delBtn.title = "Hapus teks";
+    delBtn.textContent = "✕";
+    delBtn.addEventListener("click", async () => {
+      const targetRef = currentRoomHash
+        ? ref(db, `rooms/${currentRoomHash}/clips/${id}`)
+        : ref(db, `quick_clips/${id}`);
+      await remove(targetRef);
+      showToast("Teks dihapus.");
+    });
+
+    metaActions.appendChild(ttlSpan);
+    metaActions.appendChild(copyBtn);
+    metaActions.appendChild(delBtn);
+
+    row.appendChild(contentEl);
+    row.appendChild(metaActions);
+    clipboardList.appendChild(row);
+  });
+}
+
+btnSendText.addEventListener("click", sendQuickText);
+
+// Tekan Ctrl+Enter atau Cmd+Enter untuk langsung kirim teks
+quickTextInput.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+    e.preventDefault();
+    sendQuickText();
+  }
+});
+
+// ==========================================
+// GENERATOR QR CODE OTOMATIS
+// ==========================================
+function openQrModal() {
+  const url = getActiveShareUrl();
+  qrCodeContainer.innerHTML = "";
+  qrUrlPreview.textContent = url;
+
+  qrModalSubtitle.textContent = currentRoomName
+    ? "Pindai dengan kamera HP untuk langsung masuk ke Room Privat ini."
+    : "Pindai dengan kamera HP untuk membuka halaman Quick Access.";
+
+  new QRCode(qrCodeContainer, {
+    text: url,
+    width: 210,
+    height: 210,
+    colorDark: "#1e293b",
+    colorLight: "#ffffff",
+    correctLevel: QRCode.CorrectLevel.M
+  });
+
+  qrModal.classList.remove("hidden");
+}
+
+function closeQrModal() {
+  qrModal.classList.add("hidden");
+}
+
+btnShowQr.addEventListener("click", openQrModal);
+btnCloseQr.addEventListener("click", closeQrModal);
+
+qrModal.addEventListener("click", (e) => {
+  if (e.target === qrModal) closeQrModal();
+});
+
+btnCopyQrUrl.addEventListener("click", async () => {
+  const url = getActiveShareUrl();
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast("Tautan berhasil disalin!");
+  } catch {
+    prompt("Salin tautan berikut:", url);
+  }
+});
+
+btnDownloadQr.addEventListener("click", () => {
+  const canvas = qrCodeContainer.querySelector("canvas");
+  const img = qrCodeContainer.querySelector("img");
+  let dataUrl = "";
+
+  if (canvas) {
+    dataUrl = canvas.toDataURL("image/png");
+  } else if (img && img.src) {
+    dataUrl = img.src;
+  }
+
+  if (!dataUrl) {
+    showToast("Gagal menyiapkan gambar QR.");
+    return;
+  }
+
+  const a = document.createElement("a");
+  a.href = dataUrl;
+  a.download = currentRoomName ? `QR-Room-${currentRoomName}.png` : "QR-TitipFile.png";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  showToast("Gambar QR Code diunduh.");
+});
+
+// ==========================================
+// FILE EXPLORER & UPLOAD
+// ==========================================
 function renderExplorer() {
   const entries = Object.entries(filesMap).sort(
     (a, b) => (b[1].uploadedAt || 0) - (a[1].uploadedAt || 0)
@@ -228,7 +457,6 @@ function renderExplorer() {
       <div class="col-ttl" data-expires="${item.expiresAt}">${formatRemaining(remainingMs)}</div>
     `;
 
-    // Klik pada baris untuk memilih (seperti File Explorer)
     row.addEventListener("click", (e) => {
       const checkbox = row.querySelector("input[type='checkbox']");
       if (e.target === checkbox) {
@@ -246,7 +474,6 @@ function renderExplorer() {
         else selectedIds.add(id);
         lastClickedIndex = index;
       } else {
-        // Klik biasa: toggle pilihan item agar mudah di HP maupun PC
         if (selectedIds.has(id) && selectedIds.size === 1) {
           selectedIds.clear();
         } else {
@@ -279,7 +506,6 @@ function updateToolbarSelection(totalItems) {
   }
 }
 
-// Proses Baca & Unggah File ke Firebase Realtime Database
 function fileToDataURL(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -324,7 +550,6 @@ async function uploadSingleBlob(blob, fileName, fileType) {
   }
 }
 
-// Unggah daftar file biasa
 async function handleFilesUpload(fileListObj) {
   const files = Array.from(fileListObj);
   if (!files.length) return;
@@ -335,7 +560,6 @@ async function handleFilesUpload(fileListObj) {
   showToast(`${files.length} berkas berhasil diunggah.`);
 }
 
-// Unggah folder (otomatis dikemas menjadi .zip)
 async function handleFolderUpload(fileListObj) {
   const files = Array.from(fileListObj);
   if (!files.length) return;
@@ -363,7 +587,6 @@ async function handleFolderUpload(fileListObj) {
   }
 }
 
-// Download File Terpilih
 function downloadSelectedFiles() {
   if (selectedIds.size === 0) return;
 
@@ -380,13 +603,12 @@ function downloadSelectedFiles() {
       a.click();
       document.body.removeChild(a);
     }, delay);
-    delay += 250; // Jeda singkat agar browser tidak memblokir multi-download
+    delay += 250;
   });
 
   showToast(`Mengunduh ${selectedIds.size} berkas...`);
 }
 
-// Hapus File Terpilih
 async function deleteSelectedFiles() {
   if (selectedIds.size === 0) return;
   const count = selectedIds.size;
@@ -408,7 +630,7 @@ btnExitRoom.addEventListener("click", () => switchMode(""));
 
 roomForm.addEventListener("submit", (e) => {
   e.preventDefault();
-  const val = roomInput.value; // Sengaja tidak di-trim agar spasi juga akurat jika dipakai
+  const val = roomInput.value;
   if (!val) {
     showToast("Masukkan nama room terlebih dahulu.");
     return;
@@ -417,10 +639,7 @@ roomForm.addEventListener("submit", (e) => {
 });
 
 btnShareLink.addEventListener("click", async () => {
-  const url = currentRoomName
-    ? `${window.location.origin}${window.location.pathname}#room=${encodeURIComponent(currentRoomName)}`
-    : `${window.location.origin}${window.location.pathname}`;
-
+  const url = getActiveShareUrl();
   try {
     await navigator.clipboard.writeText(url);
     showToast(
@@ -433,7 +652,6 @@ btnShareLink.addEventListener("click", async () => {
   }
 });
 
-// Tombol Pilih File & Folder
 document.getElementById("btnSelectFiles").addEventListener("click", () => fileInput.click());
 document.getElementById("btnAddFiles").addEventListener("click", () => fileInput.click());
 document.getElementById("btnSelectFolder").addEventListener("click", () => folderInput.click());
@@ -449,7 +667,6 @@ folderInput.addEventListener("change", (e) => {
   folderInput.value = "";
 });
 
-// Select All Checkbox
 selectAllCheckbox.addEventListener("change", (e) => {
   if (e.target.checked) {
     Object.keys(filesMap).forEach((id) => selectedIds.add(id));
@@ -462,7 +679,7 @@ selectAllCheckbox.addEventListener("change", (e) => {
 btnDownloadSelected.addEventListener("click", downloadSelectedFiles);
 btnDeleteSelected.addEventListener("click", deleteSelectedFiles);
 
-// Drag & Drop Global (Mendukung File maupun Folder yang diseret langsung)
+// Drag & Drop Global
 let dragCounter = 0;
 
 window.addEventListener("dragenter", (e) => {
@@ -493,7 +710,6 @@ window.addEventListener("drop", async (e) => {
   if (items && items.length > 0 && items[0].webkitGetAsEntry) {
     const entry = items[0].webkitGetAsEntry();
     if (entry && entry.isDirectory) {
-      // Kemas folder yang di-drop menjadi .zip
       uploadProgress.classList.remove("hidden");
       uploadProgressText.textContent = `Memadatkan folder "${entry.name}"...`;
       const zip = new JSZip();
@@ -524,21 +740,23 @@ window.addEventListener("drop", async (e) => {
   }
 });
 
-// Timer Penghitung Mundur Setiap Detik & Pembersih Otomatis
+// Timer Penghitung Mundur Setiap Detik & Pembersih Otomatis (File + Clips)
 setInterval(() => {
   const now = Date.now();
-  let hasExpired = false;
+  let hasExpiredFile = false;
+  let hasExpiredClip = false;
 
-  document.querySelectorAll(".col-ttl").forEach((el) => {
+  document.querySelectorAll(".col-ttl, .clip-ttl").forEach((el) => {
     const expiresAt = Number(el.dataset.expires);
     const rem = expiresAt - now;
     if (rem <= 0) {
-      hasExpired = true;
+      if (el.classList.contains("col-ttl")) hasExpiredFile = true;
+      if (el.classList.contains("clip-ttl")) hasExpiredClip = true;
     }
     el.textContent = formatRemaining(rem);
   });
 
-  if (hasExpired) {
+  if (hasExpiredFile) {
     Object.entries(filesMap).forEach(([id, item]) => {
       if (item.expiresAt <= now) {
         const targetRef = currentRoomHash
@@ -548,9 +766,20 @@ setInterval(() => {
       }
     });
   }
+
+  if (hasExpiredClip) {
+    Object.entries(clipsMap).forEach(([id, item]) => {
+      if (item.expiresAt <= now) {
+        const targetRef = currentRoomHash
+          ? ref(db, `rooms/${currentRoomHash}/clips/${id}`)
+          : ref(db, `quick_clips/${id}`);
+        remove(targetRef);
+      }
+    });
+  }
 }, 1000);
 
-// Cek apakah dibuka melalui tautan Room (#room=...)
+// Inisialisasi dari URL (#room=...)
 function initFromUrl() {
   const hash = window.location.hash;
   if (hash.startsWith("#room=")) {
