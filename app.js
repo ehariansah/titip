@@ -38,11 +38,14 @@ let filesMap = {};          // { id: { name, size, type, dataUrl, uploadedAt, ex
 let clipsMap = {};          // { id: { text, uploadedAt, expiresAt } }
 let selectedIds = new Set();
 let lastClickedIndex = -1;
+let roomTooltipTimer = null;
 
 // Elemen DOM
 const btnHome = document.getElementById("btnHome");
 const roomForm = document.getElementById("roomForm");
 const roomInput = document.getElementById("roomInput");
+const roomTooltip = document.getElementById("roomTooltip");
+const btnCloseRoomTooltip = document.getElementById("btnCloseRoomTooltip");
 const modeBanner = document.getElementById("modeBanner");
 const modeBadge = document.getElementById("modeBadge");
 const modeDesc = document.getElementById("modeDesc");
@@ -83,6 +86,33 @@ const fileList = document.getElementById("fileList");
 const uploadProgress = document.getElementById("uploadProgress");
 const uploadProgressText = document.getElementById("uploadProgressText");
 const toastEl = document.getElementById("toast");
+
+// ==========================================
+// POPUP PENUNJUK KOTAK ROOM (10 DETIK / SESI)
+// ==========================================
+function hideRoomTooltip() {
+  if (!roomTooltip) return;
+  roomTooltip.classList.add("hidden");
+  clearTimeout(roomTooltipTimer);
+}
+
+function maybeShowRoomTooltip() {
+  if (!roomTooltip) return;
+  // Jangan tampilkan jika sudah berada di dalam room atau sudah pernah tampil di sesi ini
+  if (currentRoomName || sessionStorage.getItem("dititip_room_tip_seen")) {
+    return;
+  }
+  sessionStorage.setItem("dititip_room_tip_seen", "1");
+  roomTooltip.classList.remove("hidden");
+  roomTooltipTimer = setTimeout(() => {
+    hideRoomTooltip();
+  }, 10000);
+}
+
+if (btnCloseRoomTooltip) {
+  btnCloseRoomTooltip.addEventListener("click", hideRoomTooltip);
+}
+roomInput.addEventListener("focus", hideRoomTooltip);
 
 // Utilitas: Hash SHA-256 untuk nama Room (case-sensitive)
 async function sha256(text) {
@@ -170,6 +200,7 @@ async function switchMode(roomName = "") {
 
     history.replaceState(null, "", window.location.pathname);
   } else {
+    hideRoomTooltip();
     currentRoomHash = await sha256(roomName);
     roomInput.value = roomName;
     currentFilesRef = ref(db, `rooms/${currentRoomHash}/files`);
@@ -644,18 +675,15 @@ btnShareLink.addEventListener("click", async () => {
     url: url
   };
 
-  // Jika browser/HP mendukung Web Share API, buka menu berbagi bawaan sistem
   if (navigator.share) {
     try {
       await navigator.share(shareData);
       return;
     } catch (err) {
-      // Jika pengguna menutup menu share (AbortError), hentikan tanpa pesan error
       if (err.name === "AbortError") return;
     }
   }
 
-  // Cadangan (fallback) untuk browser desktop yang tidak mendukung menu share bawaan
   try {
     await navigator.clipboard.writeText(url);
     showToast(
@@ -796,16 +824,17 @@ setInterval(() => {
 }, 1000);
 
 // Inisialisasi dari URL (#room=...)
-function initFromUrl() {
+async function initFromUrl() {
   const hash = window.location.hash;
   if (hash.startsWith("#room=")) {
     const roomFromUrl = decodeURIComponent(hash.slice(6));
     if (roomFromUrl) {
-      switchMode(roomFromUrl);
+      await switchMode(roomFromUrl);
       return;
     }
   }
-  switchMode("");
+  await switchMode("");
+  maybeShowRoomTooltip();
 }
 
 initFromUrl();
