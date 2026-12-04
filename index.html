@@ -22,15 +22,24 @@
       <span>DITITIP - Titip File</span>
     </div>
 
-    <form class="room-box" id="roomForm" autocomplete="off">
-      <input
-        type="text"
-        id="roomInput"
-        placeholder="Ketik nama Room privat (sensitif huruf besar/kecil)..."
-        aria-label="Nama Room Privat"
-      />
-      <button type="submit" id="btnOpenRoom">Buka</button>
-    </form>
+    <div class="room-box-wrapper">
+      <form class="room-box" id="roomForm" autocomplete="off">
+        <input
+          type="text"
+          id="roomInput"
+          placeholder="Ketik nama Room privat (sensitif huruf besar/kecil)..."
+          aria-label="Nama Room Privat"
+        />
+        <button type="submit" id="btnOpenRoom">Buka</button>
+      </form>
+
+      <!-- Popup Penunjuk Kotak Room (Muncul 10 detik sekali per sesi) -->
+      <div class="room-tooltip hidden" id="roomTooltip" role="status">
+        <div class="room-tooltip-arrow"></div>
+        <span class="room-tooltip-text">Masukkan nama room yang sama di dua perangkat atau lebih untuk berbagi file secara privat.</span>
+        <button type="button" class="room-tooltip-close" id="btnCloseRoomTooltip" aria-label="Tutup petunjuk">&times;</button>
+      </div>
+    </div>
   </header>
 
   <!-- Banner Status Mode (Quick Access vs Room Privat) & Tombol Share / QR -->
