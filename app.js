@@ -195,7 +195,7 @@ async function switchMode(roomName = "") {
     modeBadge.textContent = "QUICK ACCESS • PUBLIK";
     modeDesc.innerHTML =
       "<strong>Peringatan:</strong> Ruang publik terbuka. Jangan unggah file rahasia atau sensitif di sini! Gunakan room privat untuk mengirim file sensitif.";
-    shareBtnText.textContent = "Bagikan Tautan";
+    shareBtnText.textContent = "Bagikan";
     btnExitRoom.classList.add("hidden");
 
     history.replaceState(null, "", window.location.pathname);
@@ -210,7 +210,7 @@ async function switchMode(roomName = "") {
     modeBadge.className = "badge badge-private";
     modeBadge.textContent = `ROOM PRIVAT`;
     modeDesc.innerHTML = `Terhubung ke room terproteksi. Seluruh berkas, teks & room otomatis hangus dalam <strong>24 jam</strong>.`;
-    shareBtnText.textContent = "Bagikan Tautan Room";
+    shareBtnText.textContent = "Bagikan Room";
     btnExitRoom.classList.remove("hidden");
 
     history.replaceState(null, "", `#room=${encodeURIComponent(roomName)}`);
