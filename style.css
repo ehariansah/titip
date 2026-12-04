@@ -62,12 +62,17 @@ body {
   user-select: none;
 }
 
+.room-box-wrapper {
+  position: relative;
+  flex: 1;
+  max-width: 480px;
+}
+
 .room-box {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 1;
-  max-width: 480px;
+  width: 100%;
 }
 
 .room-box input {
@@ -97,6 +102,73 @@ body {
 
 .room-box button:hover {
   opacity: 0.9;
+}
+
+/* Popup Tooltip Kotak Room */
+.room-tooltip {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  background: #1e293b;
+  color: #ffffff;
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+  z-index: 65;
+  animation: tooltipFadeIn 0.22s ease-out;
+}
+
+.room-tooltip-arrow {
+  position: absolute;
+  top: -6px;
+  left: 28px;
+  width: 12px;
+  height: 12px;
+  background: #1e293b;
+  transform: rotate(45deg);
+}
+
+.room-tooltip-text {
+  flex: 1;
+  position: relative;
+  z-index: 1;
+}
+
+.room-tooltip-close {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  width: 22px;
+  height: 22px;
+  font-size: 1rem;
+  line-height: 1;
+  flex-shrink: 0;
+  padding: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.room-tooltip-close:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+@keyframes tooltipFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Mode Banner */
