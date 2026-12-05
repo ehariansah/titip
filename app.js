@@ -386,8 +386,8 @@ function openQrModal() {
   qrUrlPreview.textContent = url;
 
   qrModalSubtitle.textContent = currentRoomName
-    ? "Pindai dengan kamera HP untuk langsung masuk ke Room Privat ini."
-    : "Pindai dengan kamera HP untuk membuka halaman Quick Access.";
+    ? "Pindai menggunakan perangkat lain untuk masuk ke Room Privat ini."
+    : "Pindai menggunakan perangkat lain untuk membuka halaman ini.";
 
   new QRCode(qrCodeContainer, {
     text: url,
