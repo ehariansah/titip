@@ -1,5 +1,5 @@
 :root {
-  --bg: #f4f6f9;
+  --bg: rgb(233, 231, 247);
   --surface: #ffffff;
   --border: #dfe3e8;
   --text: #1e293b;
@@ -43,7 +43,7 @@ body {
 .top-bar {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  padding: 12px 20px;
+  padding: 15px 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
