@@ -209,7 +209,7 @@ async function switchMode(roomName = "") {
     modeBanner.classList.add("is-private");
     modeBadge.className = "badge badge-private";
     modeBadge.textContent = `ROOM PRIVAT`;
-    modeDesc.innerHTML = `Terhubung ke room terproteksi. Seluruh berkas, teks & room otomatis hangus dalam <strong>24 jam</strong>.`;
+    modeDesc.innerHTML = `File dan teks yang dibagikan di sini hanya dapat diakses oleh perangkat lain yang membuka nama room yang sama.`;
     shareBtnText.textContent = "Bagikan Room";
     btnExitRoom.classList.remove("hidden");
 
