@@ -193,6 +193,49 @@
   <!-- Toast Notifikasi -->
   <div class="toast hidden" id="toast"></div>
 
+  <!-- Bottom Navigation Bar (Khusus Smartphone & Tablet) -->
+  <nav class="bottom-nav" aria-label="Navigasi Utama Mobile">
+    <button type="button" class="bottom-nav-item active" id="navQuickAccess">
+      <span class="nav-dot"></span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>
+        <polyline points="9.5 11.5 12 9 14.5 11.5"/>
+        <line x1="12" y1="9" x2="12" y2="14"/>
+      </svg>
+      <span>Quick Access</span>
+    </button>
+
+    <button type="button" class="bottom-nav-item" id="navPrivateRoom">
+      <span class="nav-dot"></span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 19H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v3.5"/>
+        <rect x="15" y="14" width="7" height="6" rx="1"/>
+        <path d="M16.5 14v-1.5a2 2 0 0 1 4 0V14"/>
+      </svg>
+      <span>Room Privat</span>
+    </button>
+
+    <button type="button" class="bottom-nav-item" id="navUpload">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/>
+        <line x1="12" y1="8" x2="12" y2="16"/>
+        <line x1="8" y1="12" x2="16" y2="12"/>
+      </svg>
+      <span>Unggah</span>
+    </button>
+
+    <button type="button" class="bottom-nav-item" id="navShare">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="18" cy="5" r="3"/>
+        <circle cx="6" cy="12" r="3"/>
+        <circle cx="18" cy="19" r="3"/>
+        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+      </svg>
+      <span>Bagikan</span>
+    </button>
+  </nav>
+
   <!-- Firebase App Logic -->
   <script type="module" src="app.js"></script>
 </body>
