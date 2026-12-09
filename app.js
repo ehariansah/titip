@@ -54,6 +54,12 @@ const btnShareLink = document.getElementById("btnShareLink");
 const shareBtnText = document.getElementById("shareBtnText");
 const btnExitRoom = document.getElementById("btnExitRoom");
 
+// DOM Bottom Navigation Bar (Mobile & Tablet)
+const navQuickAccess = document.getElementById("navQuickAccess");
+const navPrivateRoom = document.getElementById("navPrivateRoom");
+const navUpload = document.getElementById("navUpload");
+const navShare = document.getElementById("navShare");
+
 // DOM Quick Text / Live Clipboard
 const quickTextInput = document.getElementById("quickTextInput");
 const btnSendText = document.getElementById("btnSendText");
@@ -172,6 +178,12 @@ function getFileIcon(name) {
   return "📁";
 }
 
+function updateBottomNavState(isPrivate) {
+  if (!navQuickAccess || !navPrivateRoom) return;
+  navQuickAccess.classList.toggle("active", !isPrivate);
+  navPrivateRoom.classList.toggle("active", isPrivate);
+}
+
 // Perpindahan Mode: Quick Access vs Room Privat
 async function switchMode(roomName = "") {
   if (currentFilesRef) off(currentFilesRef);
@@ -197,6 +209,7 @@ async function switchMode(roomName = "") {
       "Halaman ini bersifat publik, jangan unggah file rahasia atau sensitif di sini! Gunakan room privat untuk mengirim file sensitif.";
     shareBtnText.textContent = "Bagikan";
     btnExitRoom.classList.add("hidden");
+    updateBottomNavState(false);
 
     history.replaceState(null, "", window.location.pathname);
   } else {
@@ -212,6 +225,7 @@ async function switchMode(roomName = "") {
     modeDesc.innerHTML = `File dan teks yang dibagikan di sini hanya dapat diakses oleh perangkat lain yang membuka nama room yang sama.`;
     shareBtnText.textContent = "Bagikan Room";
     btnExitRoom.classList.remove("hidden");
+    updateBottomNavState(true);
 
     history.replaceState(null, "", `#room=${encodeURIComponent(roomName)}`);
   }
@@ -658,6 +672,36 @@ async function deleteSelectedFiles() {
 // Event Listeners UI
 btnHome.addEventListener("click", () => switchMode(""));
 btnExitRoom.addEventListener("click", () => switchMode(""));
+
+// Event Listeners Bottom Navigation Bar
+if (navQuickAccess) {
+  navQuickAccess.addEventListener("click", () => {
+    if (currentRoomName) {
+      switchMode("");
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+}
+
+if (navPrivateRoom) {
+  navPrivateRoom.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    roomInput.focus();
+    roomInput.select();
+  });
+}
+
+if (navUpload) {
+  navUpload.addEventListener("click", () => {
+    fileInput.click();
+  });
+}
+
+if (navShare) {
+  navShare.addEventListener("click", () => {
+    btnShareLink.click();
+  });
+}
 
 roomForm.addEventListener("submit", (e) => {
   e.preventDefault();
