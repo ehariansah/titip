@@ -184,6 +184,34 @@ function updateBottomNavState(isPrivate) {
   navPrivateRoom.classList.toggle("active", isPrivate);
 }
 
+// Perbarui tombol Unggah <-> Unduh di Bottom Nav sesuai status seleksi berkas
+function updateBottomNavUploadButton() {
+  if (!navUpload) return;
+  const hasSelection = selectedIds.size > 0;
+
+  if (hasSelection) {
+    navUpload.classList.add("is-download");
+    navUpload.innerHTML = `
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="7 10 12 15 17 10"/>
+        <line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      <span>Unduh</span>
+    `;
+  } else {
+    navUpload.classList.remove("is-download");
+    navUpload.innerHTML = `
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/>
+        <line x1="12" y1="8" x2="12" y2="16"/>
+        <line x1="8" y1="12" x2="16" y2="12"/>
+      </svg>
+      <span>Unggah</span>
+    `;
+  }
+}
+
 // Perpindahan Mode: Quick Access vs Room Privat
 async function switchMode(roomName = "") {
   if (currentFilesRef) off(currentFilesRef);
@@ -193,6 +221,7 @@ async function switchMode(roomName = "") {
   clipsMap = {};
   selectedIds.clear();
   lastClickedIndex = -1;
+  updateBottomNavUploadButton();
 
   currentRoomName = roomName;
 
@@ -472,6 +501,7 @@ function renderExplorer() {
   if (entries.length === 0) {
     emptyState.classList.remove("hidden");
     explorerContainer.classList.add("hidden");
+    updateBottomNavUploadButton();
     return;
   }
 
@@ -534,6 +564,7 @@ function renderExplorer() {
   });
 
   updateToolbarSelection(entries.length);
+  updateBottomNavUploadButton();
 }
 
 function updateToolbarSelection(totalItems) {
@@ -666,6 +697,7 @@ async function deleteSelectedFiles() {
   }
 
   selectedIds.clear();
+  updateBottomNavUploadButton();
   showToast(`${count} berkas dihapus.`);
 }
 
@@ -693,7 +725,11 @@ if (navPrivateRoom) {
 
 if (navUpload) {
   navUpload.addEventListener("click", () => {
-    fileInput.click();
+    if (selectedIds.size > 0) {
+      downloadSelectedFiles();
+    } else {
+      fileInput.click();
+    }
   });
 }
 
