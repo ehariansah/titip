@@ -39,10 +39,13 @@ body {
   display: none !important;
 }
 
-/* Header Bar */
+/* Header Bar dengan Efek Top-Lit Elevation */
 .top-bar {
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+  border-bottom: 1px solid #1e40af;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 3px 10px rgba(15, 23, 42, 0.16);
   padding: 15px 20px;
   display: flex;
   align-items: center;
@@ -57,7 +60,8 @@ body {
   gap: 8px;
   font-weight: 700;
   font-size: 1.2rem;
-  color: var(--primary);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.18);
   cursor: pointer;
   user-select: none;
 }
@@ -78,30 +82,45 @@ body {
 .room-box input {
   flex: 1;
   padding: 9px 14px;
-  border: 1px solid var(--border);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.15);
   border-radius: 8px;
   font-size: 0.92rem;
   outline: none;
-  transition: border-color 0.15s;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .room-box input:focus {
-  border-color: var(--primary);
+  border-color: #93c5fd;
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.06),
+    0 0 0 3px rgba(255, 255, 255, 0.25);
 }
 
 .room-box button {
   padding: 9px 18px;
-  background: var(--text);
+  background: linear-gradient(180deg, #334155 0%, #0f172a 100%);
   color: #fff;
-  border: none;
+  border: 1px solid #0f172a;
   border-radius: 8px;
   font-weight: 600;
   font-size: 0.92rem;
   cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 2px 5px rgba(15, 23, 42, 0.28);
 }
 
 .room-box button:hover {
-  opacity: 0.9;
+  background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+}
+
+.room-box button:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 1px 2px rgba(15, 23, 42, 0.25);
 }
 
 /* Popup Tooltip Kotak Room */
@@ -154,6 +173,7 @@ body {
   padding: 0;
   position: relative;
   z-index: 1;
+  box-shadow: none;
 }
 
 .room-tooltip-close:hover {
@@ -225,7 +245,7 @@ body {
   flex-wrap: wrap;
 }
 
-/* Buttons */
+/* Buttons dengan Efek Top-Lit Elevation */
 button {
   display: inline-flex;
   align-items: center;
@@ -234,60 +254,130 @@ button {
   border-radius: 8px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: transform 0.1s ease, box-shadow 0.15s ease, background 0.15s ease;
   border: 1px solid transparent;
 }
 
 .btn-primary {
-  background: var(--primary);
+  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
   color: #fff;
+  border-color: #1e40af;
   padding: 10px 20px;
   font-size: 0.95rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 2px 5px rgba(29, 78, 216, 0.25);
 }
-.btn-primary:hover { background: var(--primary-hover); }
+.btn-primary:hover {
+  background: linear-gradient(180deg, #2563eb 0%, #1e40af 100%);
+}
+.btn-primary:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 1px 2px rgba(29, 78, 216, 0.22);
+}
 
 .btn-secondary {
-  background: var(--surface);
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
   color: var(--text);
-  border-color: var(--border);
+  border-color: #cbd5e1;
   padding: 10px 20px;
   font-size: 0.95rem;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 4px rgba(15, 23, 42, 0.08);
 }
-.btn-secondary:hover { background: #f8fafc; }
+.btn-secondary:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+}
+.btn-secondary:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 1px 2px rgba(15, 23, 42, 0.06);
+}
 
 .btn-outline {
-  background: rgba(255, 255, 255, 0.75);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(241, 245, 249, 0.9) 100%);
   color: inherit;
-  border-color: currentColor;
+  border-color: rgba(146, 64, 14, 0.35);
   padding: 6px 12px;
   font-size: 0.84rem;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 3px rgba(15, 23, 42, 0.08);
 }
-.btn-outline:hover { background: #fff; }
+.mode-banner.is-private .btn-outline {
+  border-color: rgba(30, 64, 175, 0.35);
+}
+.btn-outline:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+}
+.btn-outline:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 1px rgba(15, 23, 42, 0.06);
+}
 
 .btn-danger-ghost {
-  background: transparent;
+  background: linear-gradient(180deg, #ffffff 0%, #fef2f2 100%);
   color: var(--danger);
-  border-color: var(--danger);
+  border-color: #fca5a5;
   padding: 6px 12px;
   font-size: 0.84rem;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 3px rgba(220, 38, 38, 0.12);
 }
-.btn-danger-ghost:hover { background: #fee2e2; }
+.btn-danger-ghost:hover {
+  background: linear-gradient(180deg, #fee2e2 0%, #fecaca 100%);
+}
+.btn-danger-ghost:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 1px rgba(220, 38, 38, 0.1);
+}
 
 .btn-success {
-  background: var(--success);
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
   color: #fff;
+  border-color: #166534;
   padding: 7px 14px;
   font-size: 0.86rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 2px 5px rgba(21, 128, 61, 0.24);
 }
-.btn-success:hover { background: var(--success-hover); }
+.btn-success:hover {
+  background: linear-gradient(180deg, #16a34a 0%, #166534 100%);
+}
+.btn-success:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 1px 2px rgba(21, 128, 61, 0.2);
+}
 
 .btn-danger {
-  background: var(--danger);
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
   color: #fff;
+  border-color: #991b1b;
   padding: 7px 14px;
   font-size: 0.86rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 2px 5px rgba(185, 28, 28, 0.24);
 }
-.btn-danger:hover { background: var(--danger-hover); }
+.btn-danger:hover {
+  background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+}
+.btn-danger:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 1px 2px rgba(185, 28, 28, 0.2);
+}
 
 .btn-sm {
   padding: 7px 12px;
@@ -385,28 +475,44 @@ button {
 }
 
 .btn-clip-copy {
-  background: var(--surface);
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
   color: var(--primary);
-  border: 1px solid var(--border);
+  border: 1px solid #cbd5e1;
   padding: 4px 10px;
   font-size: 0.8rem;
   border-radius: 6px;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 2px rgba(15, 23, 42, 0.07);
 }
 .btn-clip-copy:hover {
-  background: #eff6ff;
+  background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
   border-color: var(--primary);
+}
+.btn-clip-copy:active {
+  transform: translateY(1px);
+  box-shadow: none;
 }
 
 .btn-clip-del {
-  background: transparent;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
   color: var(--muted);
+  border: 1px solid #e2e8f0;
   padding: 4px 7px;
   font-size: 0.85rem;
   border-radius: 6px;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 2px rgba(15, 23, 42, 0.06);
 }
 .btn-clip-del:hover {
   color: var(--danger);
-  background: #fee2e2;
+  border-color: #fca5a5;
+  background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%);
+}
+.btn-clip-del:active {
+  transform: translateY(1px);
+  box-shadow: none;
 }
 
 .drag-overlay {
@@ -669,14 +775,19 @@ button {
 }
 
 .modal-close {
-  background: transparent;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
   color: var(--muted);
-  font-size: 1.4rem;
+  border: 1px solid #e2e8f0;
+  font-size: 1.3rem;
   line-height: 1;
-  padding: 2px 6px;
+  padding: 2px 7px;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 2px rgba(15, 23, 42, 0.06);
 }
 .modal-close:hover {
   color: var(--text);
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
 }
 
 .modal-subtitle {
@@ -760,7 +871,7 @@ button {
   z-index: 90;
 }
 
-/* Bottom Navigation Bar (Disembunyikan di Desktop, Tampil di Smartphone & Tablet) */
+/* Bottom Navigation Bar (Tetap Flat, Disembunyikan di Desktop) */
 .bottom-nav {
   display: none;
 }
@@ -791,6 +902,7 @@ button {
     background: transparent;
     border: none;
     border-radius: 0;
+    box-shadow: none;
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -806,6 +918,8 @@ button {
 
   .bottom-nav-item:active {
     background: #f8fafc;
+    transform: none;
+    box-shadow: none;
   }
 
   .bottom-nav-item.active {
