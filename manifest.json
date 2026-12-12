@@ -1,7 +1,7 @@
 {
   "name": "Dititip: Titip File",
   "short_name": "Dititip",
-  "description": "Transfer file cepat antar perangkat tanpa login.",
+  "description": "Transfer file, kirim file langsung, dan penyimpanan sementara (temporary storage) instan antar perangkat tanpa login.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
