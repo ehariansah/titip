@@ -3,10 +3,73 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dititip: Titip File — Transfer File Cepat Tanpa Login</title>
+  <title>Dititip: Titip File — Transfer File & Penyimpanan Sementara Instan Tanpa Login</title>
+  <meta
+    name="description"
+    content="Dititip adalah layanan transfer file, kirim file langsung, dan penyimpanan sementara (temporary storage) gratis tanpa login. Bagikan file, folder, dan teks instan antar perangkat."
+  />
+  <meta
+    name="keywords"
+    content="dititip, titip file, transfer file, penyimpanan sementara, bagikan file, temporary storage, berbagi file instan, kirim file langsung, kirim file antar perangkat, live clipboard, transfer file tanpa login"
+  />
+  <meta name="author" content="Dititip" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://dititip.my.id/" />
+
+  <!-- Open Graph / Pratinjau WhatsApp, Telegram, Facebook -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Dititip" />
+  <meta property="og:locale" content="id_ID" />
+  <meta property="og:url" content="https://dititip.my.id/" />
+  <meta property="og:title" content="Dititip: Titip File — Transfer File & Penyimpanan Sementara Instan" />
+  <meta
+    property="og:description"
+    content="Transfer file, kirim file langsung, bagikan folder, dan salin teks lintas perangkat secara instan tanpa daftar akun. Dilengkapi Room Privat dan penghapusan otomatis."
+  />
+  <meta property="og:image" content="https://dititip.my.id/icon-192.png" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Dititip: Titip File — Transfer File & Penyimpanan Sementara Instan" />
+  <meta
+    name="twitter:description"
+    content="Berbagi file instan, kirim file langsung, dan penyimpanan sementara gratis tanpa login antar perangkat."
+  />
+  <meta name="twitter:image" content="https://dititip.my.id/icon-192.png" />
+
+  <!-- PWA & Ikon -->
   <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#000000" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
+
+  <!-- Data Terstruktur Schema.org untuk Mesin Pencari -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Dititip - Titip File",
+    "alternateName": ["Dititip", "Titip File"],
+    "url": "https://dititip.my.id/",
+    "description": "Aplikasi web transfer file, kirim file langsung, bagikan file, dan penyimpanan sementara (temporary storage) gratis tanpa login untuk berbagi file, folder, serta teks lintas perangkat.",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "All",
+    "inLanguage": "id",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "IDR"
+    },
+    "featureList": [
+      "Transfer file dan folder instan tanpa login",
+      "Penyimpanan sementara (temporary storage) otomatis terhapus",
+      "Room Privat untuk kirim file langsung antar perangkat",
+      "Quick Text / Live Clipboard lintas perangkat",
+      "Berbagi tautan cepat dan QR Code"
+    ]
+  }
+  </script>
+
   <link rel="stylesheet" href="style.css" />
   <!-- Pustaka JSZip untuk mengemas folder otomatis menjadi .zip -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
