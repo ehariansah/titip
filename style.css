@@ -70,6 +70,7 @@ body {
   width: 26px;
   height: 26px;
   object-fit: contain;
+  border-radius: 6px;
   flex-shrink: 0;
 }
 
@@ -432,11 +433,13 @@ button {
   border-radius: 8px;
   padding: 8px 12px;
   font-size: 0.9rem;
-  resize: vertical;
-  min-height: 60px;
-  max-height: 150px;
-  outline: none;
   line-height: 1.4;
+  min-height: 38px;
+  max-height: 160px;
+  resize: none;
+  overflow-y: hidden;
+  field-sizing: content;
+  outline: none;
   transition: border-color 0.15s;
 }
 
