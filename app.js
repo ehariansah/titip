@@ -310,6 +310,32 @@ async function switchMode(roomName = "") {
 // ==========================================
 // QUICK TEXT / LIVE CLIPBOARD
 // ==========================================
+function autoResizeQuickText() {
+  if (!quickTextInput) return;
+  const maxHeight = 160;
+
+  const originalValue = quickTextInput.value;
+  const isUsingPlaceholder = originalValue === "";
+  if (isUsingPlaceholder) {
+    quickTextInput.value = quickTextInput.placeholder;
+  }
+
+  quickTextInput.style.height = "auto";
+  const neededHeight = quickTextInput.scrollHeight;
+
+  if (isUsingPlaceholder) {
+    quickTextInput.value = "";
+  }
+
+  if (neededHeight > maxHeight) {
+    quickTextInput.style.height = `${maxHeight}px`;
+    quickTextInput.style.overflowY = "auto";
+  } else {
+    quickTextInput.style.height = `${neededHeight}px`;
+    quickTextInput.style.overflowY = "hidden";
+  }
+}
+
 async function sendQuickText() {
   const text = quickTextInput.value.trim();
   if (!text) {
@@ -336,7 +362,7 @@ async function sendQuickText() {
     });
 
     quickTextInput.value = "";
-    quickTextInput.style.height = "auto";
+    autoResizeQuickText();
     showToast("Teks berhasil dikirim ke clipboard!");
   } catch (err) {
     console.error(err);
@@ -411,6 +437,10 @@ function renderClipboard() {
 }
 
 btnSendText.addEventListener("click", sendQuickText);
+quickTextInput.addEventListener("input", autoResizeQuickText);
+window.addEventListener("resize", autoResizeQuickText);
+window.addEventListener("load", autoResizeQuickText);
+autoResizeQuickText();
 
 // Tekan Ctrl+Enter atau Cmd+Enter untuk langsung kirim teks
 quickTextInput.addEventListener("keydown", (e) => {
