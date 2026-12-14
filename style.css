@@ -70,7 +70,6 @@ body {
   width: 26px;
   height: 26px;
   object-fit: contain;
-  border-radius: 6px;
   flex-shrink: 0;
 }
 
