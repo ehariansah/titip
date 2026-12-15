@@ -1,4 +1,5 @@
 const CACHE_NAME = "dititip-pwa-v1";
+const SHARE_CACHE_NAME = "dititip-share-temp";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -23,7 +24,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key !== CACHE_NAME && key !== SHARE_CACHE_NAME)
           .map((key) => caches.delete(key))
       )
     )
@@ -31,11 +32,78 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Strategi Network-First untuk file lokal agar pembaruan kode langsung terbaca
+// Tangkap file/teks yang dibagikan dari menu Share HP & layani aset lokal
 self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+
+  // Tangani kiriman dari Web Share Target (POST ke index.html)
+  if (event.request.method === "POST" && url.origin === self.location.origin) {
+    event.respondWith(
+      (async () => {
+        try {
+          const formData = await event.request.formData();
+          const files = formData.getAll("shared_files");
+          const sharedText = [
+            formData.get("title"),
+            formData.get("text"),
+            formData.get("url")
+          ]
+            .filter(Boolean)
+            .join("\n")
+            .trim();
+
+          const shareCache = await caches.open(SHARE_CACHE_NAME);
+
+          // Simpan file sementara di Cache API agar bisa dibaca app.js
+          if (files && files.length > 0) {
+            const manifest = [];
+            for (let i = 0; i < files.length; i++) {
+              const file = files[i];
+              if (file && file.size > 0) {
+                const key = `./__shared_file_${i}`;
+                await shareCache.put(
+                  key,
+                  new Response(file, {
+                    headers: { "Content-Type": file.type || "application/octet-stream" }
+                  })
+                );
+                manifest.push({
+                  key,
+                  name: file.name || `file-${i + 1}`,
+                  type: file.type || "application/octet-stream"
+                });
+              }
+            }
+            await shareCache.put(
+              "./__shared_manifest.json",
+              new Response(JSON.stringify(manifest), {
+                headers: { "Content-Type": "application/json" }
+              })
+            );
+          }
+
+          // Simpan teks/tautan jika pengguna membagikan teks dari browser/aplikasi lain
+          if (sharedText) {
+            await shareCache.put(
+              "./__shared_text.txt",
+              new Response(sharedText, {
+                headers: { "Content-Type": "text/plain; charset=utf-8" }
+              })
+            );
+          }
+
+          return Response.redirect("./index.html?shared=1", 303);
+        } catch (err) {
+          console.error("Gagal memproses Web Share Target:", err);
+          return Response.redirect("./index.html", 303);
+        }
+      })()
+    );
+    return;
+  }
+
   if (event.request.method !== "GET") return;
 
-  const url = new URL(event.request.url);
   // Biarkan request ke Firebase & CDN berjalan normal tanpa dicegat cache
   if (url.origin !== self.location.origin) return;
 
