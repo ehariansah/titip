@@ -214,7 +214,7 @@ function updateBottomNavUploadButton() {
 }
 
 // Perpindahan Mode: Quick Access vs Room Privat
-async function switchMode(roomName = "") {
+async function switchMode(roomName = "", preserveSearch = false) {
   if (currentFilesRef) off(currentFilesRef);
   if (currentClipsRef) off(currentClipsRef);
 
@@ -225,6 +225,7 @@ async function switchMode(roomName = "") {
   updateBottomNavUploadButton();
 
   currentRoomName = roomName;
+  const searchSuffix = preserveSearch ? window.location.search : "";
 
   if (!roomName) {
     try {
@@ -245,7 +246,7 @@ async function switchMode(roomName = "") {
     btnExitRoom.classList.add("hidden");
     updateBottomNavState(false);
 
-    history.replaceState(null, "", window.location.pathname);
+    history.replaceState(null, "", `${window.location.pathname}${searchSuffix}`);
   } else {
     try {
       localStorage.setItem(ACTIVE_ROOM_STORAGE_KEY, roomName);
@@ -265,7 +266,7 @@ async function switchMode(roomName = "") {
     btnExitRoom.classList.remove("hidden");
     updateBottomNavState(true);
 
-    history.replaceState(null, "", `#room=${encodeURIComponent(roomName)}`);
+    history.replaceState(null, "", `${window.location.pathname}${searchSuffix}#room=${encodeURIComponent(roomName)}`);
   }
 
   // Dengarkan perubahan daftar file secara real-time
@@ -761,6 +762,11 @@ async function processIncomingShare() {
 
   if (!("caches" in window)) return;
 
+  // Beri jeda singkat agar koneksi WebSocket Firebase siap di mode Quick Access maupun Room
+  uploadProgress.classList.remove("hidden");
+  uploadProgressText.textContent = "Menyiapkan berkas kiriman...";
+  await new Promise((resolve) => setTimeout(resolve, 450));
+
   try {
     const shareCache = await caches.open("dititip-share-temp");
 
@@ -801,6 +807,8 @@ async function processIncomingShare() {
   } catch (err) {
     console.error("Gagal membaca file yang dibagikan:", err);
     showToast("Terjadi kesalahan saat memproses file kiriman.");
+  } finally {
+    uploadProgress.classList.add("hidden");
   }
 }
 
@@ -1015,7 +1023,7 @@ async function initFromUrl() {
   if (hash.startsWith("#room=")) {
     const roomFromUrl = decodeURIComponent(hash.slice(6));
     if (roomFromUrl) {
-      await switchMode(roomFromUrl);
+      await switchMode(roomFromUrl, isIncomingShare);
       await processIncomingShare();
       return;
     }
@@ -1030,13 +1038,13 @@ async function initFromUrl() {
     } catch {}
 
     if (savedRoom) {
-      await switchMode(savedRoom);
+      await switchMode(savedRoom, true);
       await processIncomingShare();
       return;
     }
   }
 
-  await switchMode("");
+  await switchMode("", isIncomingShare);
   maybeShowRoomTooltip();
   await processIncomingShare();
 }
