@@ -1,5 +1,5 @@
 :root {
-  --bg: rgb(233, 231, 247);
+  --bg: #e9e7f7;
   --surface: #ffffff;
   --border: #dfe3e8;
   --text: #1e293b;
@@ -394,7 +394,7 @@ button {
 }
 
 .btn-sm {
-  padding: 7px 12px;
+  padding: 9px 12px;
   font-size: 0.85rem;
 }
 
