@@ -28,6 +28,7 @@ const QUICK_TTL_MS = 10 * 60 * 1000;        // 10 menit
 const ROOM_TTL_MS = 24 * 60 * 60 * 1000;    // 24 jam
 const MAX_FILE_BYTES = 7 * 1024 * 1024;     // 7 MB (aman untuk batas 10 MB Realtime DB setelah Base64)
 const MAX_TEXT_CHARS = 20000;               // Batas 20.000 karakter per klip teks
+const ACTIVE_ROOM_STORAGE_KEY = "dititip_active_room";
 
 // State Aplikasi
 let currentRoomName = "";   // Nama asli room (case-sensitive)
@@ -226,6 +227,10 @@ async function switchMode(roomName = "") {
   currentRoomName = roomName;
 
   if (!roomName) {
+    try {
+      localStorage.removeItem(ACTIVE_ROOM_STORAGE_KEY);
+    } catch {}
+
     currentRoomHash = "";
     roomInput.value = "";
     currentFilesRef = ref(db, "quick_access");
@@ -242,6 +247,10 @@ async function switchMode(roomName = "") {
 
     history.replaceState(null, "", window.location.pathname);
   } else {
+    try {
+      localStorage.setItem(ACTIVE_ROOM_STORAGE_KEY, roomName);
+    } catch {}
+
     hideRoomTooltip();
     currentRoomHash = await sha256(roomName);
     roomInput.value = roomName;
@@ -736,11 +745,21 @@ async function deleteSelectedFiles() {
 // ==========================================
 async function processIncomingShare() {
   const params = new URLSearchParams(window.location.search);
-  if (params.get("shared") !== "1" || !("caches" in window)) return;
+  const shareErr = params.get("share_err");
+  const isShared = params.get("shared") === "1";
 
-  // Bersihkan parameter ?shared=1 dari bilah alamat
+  if (!isShared && !shareErr) return;
+
+  // Bersihkan parameter ?shared=1 atau ?share_err=1 dari bilah alamat
   const cleanUrl = `${window.location.pathname}${window.location.hash}`;
   history.replaceState(null, "", cleanUrl);
+
+  if (shareErr) {
+    showToast("Gagal membaca berkas yang dibagikan dari sistem.");
+    return;
+  }
+
+  if (!("caches" in window)) return;
 
   try {
     const shareCache = await caches.open("dititip-share-temp");
@@ -764,6 +783,7 @@ async function processIncomingShare() {
 
       if (filesToUpload.length > 0) {
         await handleFilesUpload(filesToUpload);
+        return;
       }
     }
 
@@ -780,6 +800,7 @@ async function processIncomingShare() {
     }
   } catch (err) {
     console.error("Gagal membaca file yang dibagikan:", err);
+    showToast("Terjadi kesalahan saat memproses file kiriman.");
   }
 }
 
@@ -987,6 +1008,9 @@ setInterval(() => {
 
 // Inisialisasi dari URL (#room=...) & Cek Kiriman Menu Share
 async function initFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const isIncomingShare = params.get("shared") === "1" || params.get("share_err") === "1";
+
   const hash = window.location.hash;
   if (hash.startsWith("#room=")) {
     const roomFromUrl = decodeURIComponent(hash.slice(6));
@@ -996,6 +1020,22 @@ async function initFromUrl() {
       return;
     }
   }
+
+  // Jika dibuka dari menu Share Android & sebelumnya sedang berada di dalam Room Privat,
+  // kembalikan otomatis ke Room Privat tersebut agar file tidak masuk ke Quick Access
+  if (isIncomingShare) {
+    let savedRoom = "";
+    try {
+      savedRoom = localStorage.getItem(ACTIVE_ROOM_STORAGE_KEY) || "";
+    } catch {}
+
+    if (savedRoom) {
+      await switchMode(savedRoom);
+      await processIncomingShare();
+      return;
+    }
+  }
+
   await switchMode("");
   maybeShowRoomTooltip();
   await processIncomingShare();
