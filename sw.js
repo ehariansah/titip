@@ -36,8 +36,12 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
-  // Tangani kiriman dari Web Share Target (POST ke index.html)
-  if (event.request.method === "POST" && url.origin === self.location.origin) {
+  // Tangani khusus kiriman POST dari Web Share Target (/share-target)
+  if (
+    event.request.method === "POST" &&
+    url.origin === self.location.origin &&
+    url.pathname.endsWith("/share-target")
+  ) {
     event.respondWith(
       (async () => {
         try {
@@ -54,17 +58,20 @@ self.addEventListener("fetch", (event) => {
 
           const shareCache = await caches.open(SHARE_CACHE_NAME);
 
-          // Simpan file sementara di Cache API agar bisa dibaca app.js
+          // Baca file ke ArrayBuffer & simpan sementara di Cache API
           if (files && files.length > 0) {
             const manifest = [];
             for (let i = 0; i < files.length; i++) {
               const file = files[i];
               if (file && file.size > 0) {
                 const key = `./__shared_file_${i}`;
+                const buffer = await file.arrayBuffer();
                 await shareCache.put(
                   key,
-                  new Response(file, {
-                    headers: { "Content-Type": file.type || "application/octet-stream" }
+                  new Response(buffer, {
+                    headers: {
+                      "Content-Type": file.type || "application/octet-stream"
+                    }
                   })
                 );
                 manifest.push({
@@ -74,12 +81,14 @@ self.addEventListener("fetch", (event) => {
                 });
               }
             }
-            await shareCache.put(
-              "./__shared_manifest.json",
-              new Response(JSON.stringify(manifest), {
-                headers: { "Content-Type": "application/json" }
-              })
-            );
+            if (manifest.length > 0) {
+              await shareCache.put(
+                "./__shared_manifest.json",
+                new Response(JSON.stringify(manifest), {
+                  headers: { "Content-Type": "application/json" }
+                })
+              );
+            }
           }
 
           // Simpan teks/tautan jika pengguna membagikan teks dari browser/aplikasi lain
@@ -95,7 +104,7 @@ self.addEventListener("fetch", (event) => {
           return Response.redirect("./index.html?shared=1", 303);
         } catch (err) {
           console.error("Gagal memproses Web Share Target:", err);
-          return Response.redirect("./index.html", 303);
+          return Response.redirect("./index.html?share_err=1", 303);
         }
       })()
     );
