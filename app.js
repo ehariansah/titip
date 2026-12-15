@@ -731,6 +731,58 @@ async function deleteSelectedFiles() {
   showToast(`${count} berkas dihapus.`);
 }
 
+// ==========================================
+// WEB SHARE TARGET (KIRIMAN DARI MENU SHARE HP)
+// ==========================================
+async function processIncomingShare() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("shared") !== "1" || !("caches" in window)) return;
+
+  // Bersihkan parameter ?shared=1 dari bilah alamat
+  const cleanUrl = `${window.location.pathname}${window.location.hash}`;
+  history.replaceState(null, "", cleanUrl);
+
+  try {
+    const shareCache = await caches.open("dititip-share-temp");
+
+    // 1. Cek apakah ada file yang dibagikan
+    const manifestRes = await shareCache.match("./__shared_manifest.json");
+    if (manifestRes) {
+      const manifest = await manifestRes.json();
+      const filesToUpload = [];
+
+      for (const item of manifest) {
+        const fileRes = await shareCache.match(item.key);
+        if (fileRes) {
+          const blob = await fileRes.blob();
+          const fileObj = new File([blob], item.name, { type: item.type });
+          filesToUpload.push(fileObj);
+          await shareCache.delete(item.key);
+        }
+      }
+      await shareCache.delete("./__shared_manifest.json");
+
+      if (filesToUpload.length > 0) {
+        await handleFilesUpload(filesToUpload);
+      }
+    }
+
+    // 2. Cek apakah ada teks/tautan yang dibagikan
+    const textRes = await shareCache.match("./__shared_text.txt");
+    if (textRes) {
+      const sharedText = await textRes.text();
+      await shareCache.delete("./__shared_text.txt");
+      if (sharedText) {
+        quickTextInput.value = sharedText;
+        autoResizeQuickText();
+        showToast("Teks siap dikirim! Tekan 'Kirim Teks'.");
+      }
+    }
+  } catch (err) {
+    console.error("Gagal membaca file yang dibagikan:", err);
+  }
+}
+
 // Event Listeners UI
 btnHome.addEventListener("click", () => switchMode(""));
 btnExitRoom.addEventListener("click", () => switchMode(""));
@@ -933,18 +985,20 @@ setInterval(() => {
   }
 }, 1000);
 
-// Inisialisasi dari URL (#room=...)
+// Inisialisasi dari URL (#room=...) & Cek Kiriman Menu Share
 async function initFromUrl() {
   const hash = window.location.hash;
   if (hash.startsWith("#room=")) {
     const roomFromUrl = decodeURIComponent(hash.slice(6));
     if (roomFromUrl) {
       await switchMode(roomFromUrl);
+      await processIncomingShare();
       return;
     }
   }
   await switchMode("");
   maybeShowRoomTooltip();
+  await processIncomingShare();
 }
 
 initFromUrl();
