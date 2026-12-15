@@ -975,6 +975,46 @@ window.addEventListener("drop", async (e) => {
   }
 });
 
+// Paste File / Screenshot Langsung (Ctrl + V / Cmd + V)
+window.addEventListener("paste", async (e) => {
+  const clipboardData = e.clipboardData || window.clipboardData;
+  if (!clipboardData) return;
+
+  const pastedFiles = [];
+
+  if (clipboardData.items && clipboardData.items.length > 0) {
+    for (const item of clipboardData.items) {
+      if (item.kind === "file") {
+        const file = item.getAsFile();
+        if (file) {
+          // Jika hasil screenshot/gambar clipboard memakai nama generik "image.png", beri stempel waktu
+          if (!file.name || file.name === "image.png" || file.name === "blob") {
+            const ext = (file.type && file.type.split("/")[1]) || "png";
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, "0");
+            const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+            const namedFile = new File([file], `Screenshot-${stamp}.${ext}`, {
+              type: file.type || "image/png"
+            });
+            pastedFiles.push(namedFile);
+          } else {
+            pastedFiles.push(file);
+          }
+        }
+      }
+    }
+  } else if (clipboardData.files && clipboardData.files.length > 0) {
+    for (const file of clipboardData.files) {
+      pastedFiles.push(file);
+    }
+  }
+
+  if (pastedFiles.length > 0) {
+    e.preventDefault();
+    await handleFilesUpload(pastedFiles);
+  }
+});
+
 // Timer Penghitung Mundur Setiap Detik & Pembersih Otomatis (File + Clips)
 setInterval(() => {
   const now = Date.now();
