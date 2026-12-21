@@ -205,15 +205,19 @@ body {
   padding: 12px 20px;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 14px;
+  justify-content: space-between;
+  gap: 12px;
   flex-wrap: nowrap;
+  width: 100%;
+  overflow: visible;
 }
 
 .room-box-wrapper {
   position: relative;
   flex: 1;
+  min-width: 0;
   max-width: 480px;
+  margin-left: auto;
 }
 
 .room-box {
@@ -221,11 +225,14 @@ body {
   align-items: center;
   gap: 8px;
   width: 100%;
+  min-width: 0;
 }
 
 /* Kotak Input Nama Room Privat dengan Efek Cekung (Inset / Recessed) */
 .room-box input {
   flex: 1;
+  min-width: 0;
+  width: 100%;
   padding: 9px 14px;
   background: linear-gradient(180deg, #f1f5f9 0%, #ffffff 35%, #ffffff 100%);
   border: 1px solid rgba(15, 23, 42, 0.28);
@@ -251,6 +258,7 @@ body {
 
 .room-box button {
   padding: 9px 18px;
+  flex-shrink: 0;
   background: linear-gradient(180deg, #334155 0%, #0f172a 100%);
   color: #fff;
   border: 1px solid #0f172a;
@@ -535,7 +543,7 @@ button {
   font-size: 0.85rem;
 }
 
-/* Workspace */
+/* Workspace — Lebar Penuh Menyesuaikan Sidebar */
 .workspace {
   flex: 1;
   position: relative;
@@ -543,9 +551,9 @@ button {
   flex-direction: column;
   gap: 20px;
   padding: 20px;
-  max-width: 1100px;
   width: 100%;
-  margin: 0 auto;
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* Quick Text / Live Clipboard */
@@ -697,6 +705,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
 }
 
 .upload-card {
@@ -705,7 +714,7 @@ button {
   border-radius: 16px;
   padding: 48px 32px;
   text-align: center;
-  max-width: 520px;
+  max-width: 560px;
   width: 100%;
   transition: border-color 0.2s;
 }
@@ -745,6 +754,7 @@ button {
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  width: 100%;
 }
 
 .explorer-toolbar {
@@ -1124,6 +1134,21 @@ button {
 }
 
 @media (max-width: 640px) {
+  .top-bar {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .room-box input {
+    padding: 8px 10px;
+    font-size: 0.88rem;
+  }
+
+  .room-box button {
+    padding: 8px 14px;
+    font-size: 0.88rem;
+  }
+
   .selection-actions {
     border-right: none;
     padding-right: 0;
