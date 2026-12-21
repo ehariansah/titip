@@ -1134,21 +1134,6 @@ button {
 }
 
 @media (max-width: 640px) {
-  .top-bar {
-    padding: 10px 12px;
-    gap: 10px;
-  }
-
-  .room-box input {
-    padding: 8px 10px;
-    font-size: 0.88rem;
-  }
-
-  .room-box button {
-    padding: 8px 14px;
-    font-size: 0.88rem;
-  }
-
   .selection-actions {
     border-right: none;
     padding-right: 0;
