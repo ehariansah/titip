@@ -76,163 +76,201 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
-  <!-- Bar Header Utama -->
-  <header class="top-bar">
-    <div class="brand" id="btnHome" title="Kembali ke Quick Access">
-      <img src="icon.png" alt="Logo Dititip" class="brand-logo" width="26" height="26" />
-      <span>DITITIP - Titip File</span>
-    </div>
-
-    <div class="room-box-wrapper">
-      <form class="room-box" id="roomForm" autocomplete="off">
-        <input
-          type="text"
-          id="roomInput"
-          placeholder="Ketik nama room privat..."
-          aria-label="Nama Room Privat"
-        />
-        <button type="submit" id="btnOpenRoom">Buka</button>
-      </form>
-
-      <!-- Popup Penunjuk Kotak Room (Muncul 10 detik sekali per sesi) -->
-      <div class="room-tooltip hidden" id="roomTooltip" role="status">
-        <div class="room-tooltip-arrow"></div>
-        <span class="room-tooltip-text">Masukkan nama room yang sama di dua perangkat atau lebih untuk berbagi file secara privat.</span>
-        <button type="button" class="room-tooltip-close" id="btnCloseRoomTooltip" aria-label="Tutup petunjuk">&times;</button>
+  <div class="app-layout">
+    <!-- Sidebar Kiri (Bisa Diperlebar & Dipersempit) -->
+    <aside class="sidebar" id="sidebar" aria-label="Menu Navigasi Samping">
+      <div class="sidebar-brand" id="btnHome" title="Kembali ke Quick Access">
+        <img src="icon.png" alt="Logo Dititip" class="brand-logo" width="26" height="26" />
+        <span class="sidebar-label">DITITIP - Titip File</span>
       </div>
-    </div>
-  </header>
 
-  <!-- Banner Status Mode (Quick Access vs Room Privat) & Tombol Share / QR -->
-  <section class="mode-banner" id="modeBanner">
-    <div class="mode-info">
-      <span class="badge badge-public" id="modeBadge">QUICK ACCESS • PUBLIK</span>
-      <span class="mode-desc" id="modeDesc">
-        <strong>Peringatan:</strong> Ruang publik terbuka. Jangan unggah file rahasia atau sensitif di sini! Gunakan room privat untuk mengirim file sensitif.
-      </span>
-    </div>
-    <div class="mode-actions">
-      <button type="button" class="btn-outline" id="btnShowQr" title="Tampilkan QR Code Tautan">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
-          <rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-7"/>
-        </svg>
-        <span>QR Code</span>
-      </button>
-      <button type="button" class="btn-outline" id="btnShareLink">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
-        </svg>
-        <span id="shareBtnText">Bagikan</span>
-      </button>
-      <button type="button" class="btn-danger-ghost hidden" id="btnExitRoom">Keluar Room</button>
-    </div>
-  </section>
-
-  <!-- Area Utama (Live Clipboard, Dropzone & File Explorer) -->
-  <main class="workspace" id="dropZone">
-    <!-- Overlay saat drag file dari luar -->
-    <div class="drag-overlay hidden" id="dragOverlay">
-      <div class="drag-box">
-        <p>Lepaskan file atau folder di sini untuk langsung mengunggah</p>
-      </div>
-    </div>
-
-    <!-- Fitur Quick Text / Live Clipboard -->
-    <section class="clipboard-panel" aria-label="Quick Text dan Live Clipboard">
-      <div class="clipboard-input-row">
-        <textarea
-          id="quickTextInput"
-          rows="1"
-          placeholder="Quick Text / Live Clipboard: Tempel tautan, kode, atau catatan singkat di sini untuk dibagikan instan..."
-        ></textarea>
-        <button type="button" class="btn-primary btn-sm" id="btnSendText">Kirim Teks</button>
-      </div>
-      <div class="clipboard-list hidden" id="clipboardList"></div>
-    </section>
-
-    <!-- Input Tersembunyi untuk File & Folder -->
-    <input type="file" id="fileInput" multiple hidden />
-    <input type="file" id="folderInput" webkitdirectory directory multiple hidden />
-
-    <!-- Tampilan Kosong (Sebelum ada file) -->
-    <div class="empty-state" id="emptyState">
-      <div class="upload-card">
-        <div class="upload-icon">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="17 8 12 3 7 8"/>
-            <line x1="12" y1="3" x2="12" y2="15"/>
+      <nav class="sidebar-nav">
+        <button type="button" class="sidebar-item active" id="sidebarQuickAccess" title="Quick Access">
+          <svg class="sidebar-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+            <polygon points="13 10 9.5 15 12 15 11 18.5 14.5 13.5 12 13.5 13 10" fill="currentColor" stroke="none"/>
           </svg>
-        </div>
-        <h2>Seret & Lepaskan File atau Folder di Sini</h2>
-        <p class="sub-hint">Mendukung semua jenis file (foto, dokumen, video, arsip, dll) & folder (maks. 7 MB per unggahan)</p>
-        <div class="upload-buttons">
-          <button type="button" class="btn-primary" id="btnSelectFiles">Pilih File</button>
-          <button type="button" class="btn-secondary" id="btnSelectFolder">Pilih Folder</button>
-        </div>
-      </div>
-    </div>
+          <span class="sidebar-label">Quick Access</span>
+        </button>
 
-    <!-- Tampilan File Explorer (Saat sudah ada file) -->
-    <div class="explorer-container hidden" id="explorerContainer">
-      <!-- Toolbar Explorer -->
-      <div class="explorer-toolbar">
-        <div class="toolbar-left">
-          <label class="select-all-wrap">
-            <input type="checkbox" id="selectAllCheckbox" />
-            <span>Pilih Semua (<span id="totalCount">0</span>)</span>
-          </label>
-          <span class="selected-counter hidden" id="selectedCounter">0 dipilih</span>
+        <!-- Riwayat Room Privat (Muncul otomatis saat room dibuat/dibuka, terbaru di atas) -->
+        <div class="sidebar-rooms-list" id="sidebarRoomsList"></div>
+      </nav>
+    </aside>
+
+    <!-- Backdrop khusus mobile saat sidebar terbuka -->
+    <div class="sidebar-backdrop hidden" id="sidebarBackdrop"></div>
+
+    <!-- Kolom Utama (Header + Banner + Workspace) -->
+    <div class="main-column">
+      <!-- Bar Header Utama -->
+      <header class="top-bar">
+        <button
+          type="button"
+          class="hamburger-btn"
+          id="btnToggleSidebar"
+          title="Buka / Tutup Menu Sidebar"
+          aria-label="Buka atau tutup menu sidebar"
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+
+        <div class="room-box-wrapper">
+          <form class="room-box" id="roomForm" autocomplete="off">
+            <input
+              type="text"
+              id="roomInput"
+              placeholder="Ketik nama room privat..."
+              aria-label="Nama Room Privat"
+            />
+            <button type="submit" id="btnOpenRoom">Buka</button>
+          </form>
+
+          <!-- Popup Penunjuk Kotak Room (Muncul 10 detik sekali per sesi) -->
+          <div class="room-tooltip hidden" id="roomTooltip" role="status">
+            <div class="room-tooltip-arrow"></div>
+            <span class="room-tooltip-text">Masukkan nama room yang sama di dua perangkat atau lebih untuk berbagi file secara privat.</span>
+            <button type="button" class="room-tooltip-close" id="btnCloseRoomTooltip" aria-label="Tutup petunjuk">&times;</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Banner Status Mode (Quick Access vs Room Privat) & Tombol Share / QR -->
+      <section class="mode-banner" id="modeBanner">
+        <div class="mode-info">
+          <span class="badge badge-public" id="modeBadge">QUICK ACCESS • PUBLIK</span>
+          <span class="mode-desc" id="modeDesc">
+            <strong>Peringatan:</strong> Ruang publik terbuka. Jangan unggah file rahasia atau sensitif di sini! Gunakan room privat untuk mengirim file sensitif.
+          </span>
+        </div>
+        <div class="mode-actions">
+          <button type="button" class="btn-outline" id="btnShowQr" title="Tampilkan QR Code Tautan">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+              <rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-7"/>
+            </svg>
+            <span>QR Code</span>
+          </button>
+          <button type="button" class="btn-outline" id="btnShareLink">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+            </svg>
+            <span id="shareBtnText">Bagikan</span>
+          </button>
+          <button type="button" class="btn-danger-ghost hidden" id="btnExitRoom">Keluar Room</button>
+        </div>
+      </section>
+
+      <!-- Area Utama (Live Clipboard, Dropzone & File Explorer) -->
+      <main class="workspace" id="dropZone">
+        <!-- Overlay saat drag file dari luar -->
+        <div class="drag-overlay hidden" id="dragOverlay">
+          <div class="drag-box">
+            <p>Lepaskan file atau folder di sini untuk langsung mengunggah</p>
+          </div>
         </div>
 
-        <div class="toolbar-right">
-          <!-- Aksi saat ada file dipilih -->
-          <div class="selection-actions hidden" id="selectionActions">
-            <button type="button" class="btn-success" id="btnDownloadSelected">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <!-- Fitur Quick Text / Live Clipboard -->
+        <section class="clipboard-panel" aria-label="Quick Text dan Live Clipboard">
+          <div class="clipboard-input-row">
+            <textarea
+              id="quickTextInput"
+              rows="1"
+              placeholder="Quick Text / Live Clipboard: Tempel tautan, kode, atau catatan singkat di sini untuk dibagikan instan..."
+            ></textarea>
+            <button type="button" class="btn-primary btn-sm" id="btnSendText">Kirim Teks</button>
+          </div>
+          <div class="clipboard-list hidden" id="clipboardList"></div>
+        </section>
+
+        <!-- Input Tersembunyi untuk File & Folder -->
+        <input type="file" id="fileInput" multiple hidden />
+        <input type="file" id="folderInput" webkitdirectory directory multiple hidden />
+
+        <!-- Tampilan Kosong (Sebelum ada file) -->
+        <div class="empty-state" id="emptyState">
+          <div class="upload-card">
+            <div class="upload-icon">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                <polyline points="7 10 12 15 17 10"/>
-                <line x1="12" y1="15" x2="12" y2="3"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
               </svg>
-              Download
-            </button>
-            <button type="button" class="btn-danger" id="btnDeleteSelected">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <polyline points="3 6 5 6 21 6"/>
-                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-              </svg>
-              Hapus
-            </button>
-          </div>
-
-          <!-- Tombol Tambah File Lagi -->
-          <div class="add-more-actions">
-            <button type="button" class="btn-primary btn-sm" id="btnAddFiles">+ File</button>
-            <button type="button" class="btn-secondary btn-sm" id="btnAddFolder">+ Folder</button>
+            </div>
+            <h2>Seret & Lepaskan File atau Folder di Sini</h2>
+            <p class="sub-hint">Mendukung semua jenis file (foto, dokumen, video, arsip, dll) & folder (maks. 7 MB per unggahan)</p>
+            <div class="upload-buttons">
+              <button type="button" class="btn-primary" id="btnSelectFiles">Pilih File</button>
+              <button type="button" class="btn-secondary" id="btnSelectFolder">Pilih Folder</button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Daftar Item Ala File Explorer (Bisa digulir ke samping di layar sempit) -->
-      <div class="file-table-scroll">
-        <div class="file-list-header">
-          <div class="col-check"></div>
-          <div class="col-name">Nama Berkas</div>
-          <div class="col-size">Ukuran</div>
-          <div class="col-ttl">Sisa Waktu</div>
+        <!-- Tampilan File Explorer (Saat sudah ada file) -->
+        <div class="explorer-container hidden" id="explorerContainer">
+          <!-- Toolbar Explorer -->
+          <div class="explorer-toolbar">
+            <div class="toolbar-left">
+              <label class="select-all-wrap">
+                <input type="checkbox" id="selectAllCheckbox" />
+                <span>Pilih Semua (<span id="totalCount">0</span>)</span>
+              </label>
+              <span class="selected-counter hidden" id="selectedCounter">0 dipilih</span>
+            </div>
+
+            <div class="toolbar-right">
+              <!-- Aksi saat ada file dipilih -->
+              <div class="selection-actions hidden" id="selectionActions">
+                <button type="button" class="btn-success" id="btnDownloadSelected">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                  </svg>
+                  Download
+                </button>
+                <button type="button" class="btn-danger" id="btnDeleteSelected">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                  </svg>
+                  Hapus
+                </button>
+              </div>
+
+              <!-- Tombol Tambah File Lagi -->
+              <div class="add-more-actions">
+                <button type="button" class="btn-primary btn-sm" id="btnAddFiles">+ File</button>
+                <button type="button" class="btn-secondary btn-sm" id="btnAddFolder">+ Folder</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Daftar Item Ala File Explorer (Bisa digulir ke samping di layar sempit) -->
+          <div class="file-table-scroll">
+            <div class="file-list-header">
+              <div class="col-check"></div>
+              <div class="col-name">Nama Berkas</div>
+              <div class="col-size">Ukuran</div>
+              <div class="col-ttl">Sisa Waktu</div>
+            </div>
+            <div class="file-list" id="fileList"></div>
+          </div>
         </div>
-        <div class="file-list" id="fileList"></div>
-      </div>
-    </div>
 
-    <!-- Indikator Progres Unggah -->
-    <div class="upload-progress hidden" id="uploadProgress">
-      <div class="spinner"></div>
-      <span id="uploadProgressText">Mengunggah berkas...</span>
+        <!-- Indikator Progres Unggah -->
+        <div class="upload-progress hidden" id="uploadProgress">
+          <div class="spinner"></div>
+          <span id="uploadProgressText">Mengunggah berkas...</span>
+        </div>
+      </main>
     </div>
-  </main>
+  </div>
 
   <!-- Modal QR Code Tautan -->
   <div class="modal-backdrop hidden" id="qrModal">
@@ -259,9 +297,8 @@
     <button type="button" class="bottom-nav-item active" id="navQuickAccess">
       <span class="nav-dot"></span>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>
-        <polyline points="9.5 11.5 12 9 14.5 11.5"/>
-        <line x1="12" y1="9" x2="12" y2="14"/>
+        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+        <polygon points="13 10 9.5 15 12 15 11 18.5 14.5 13.5 12 13.5 13 10" fill="currentColor" stroke="none"/>
       </svg>
       <span>Quick Access</span>
     </button>
