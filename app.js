@@ -153,15 +153,21 @@ function loadRoomHistory() {
 function saveRoomToHistory(roomName) {
   if (!roomName) return;
   const now = Date.now();
-  const list = loadRoomHistory().filter((item) => item.name !== roomName);
-  // Masukkan room yang baru dibuat/dibuka di urutan paling atas
-  list.unshift({
-    name: roomName,
-    expiresAt: now + ROOM_TTL_MS
-  });
-  try {
-    localStorage.setItem(ROOM_HISTORY_STORAGE_KEY, JSON.stringify(list));
-  } catch {}
+  const list = loadRoomHistory();
+  const existingIndex = list.findIndex((item) => item.name === roomName);
+
+  // Jika room sudah ada di riwayat, jangan ubah posisinya
+  if (existingIndex === -1) {
+    // Room baru ditambahkan di urutan paling atas
+    list.unshift({
+      name: roomName,
+      expiresAt: now + ROOM_TTL_MS
+    });
+    try {
+      localStorage.setItem(ROOM_HISTORY_STORAGE_KEY, JSON.stringify(list));
+    } catch {}
+  }
+
   renderSidebarRooms();
 }
 
