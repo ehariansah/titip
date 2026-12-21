@@ -29,6 +29,7 @@ const ROOM_TTL_MS = 24 * 60 * 60 * 1000;    // 24 jam
 const MAX_FILE_BYTES = 7 * 1024 * 1024;     // 7 MB (aman untuk batas 10 MB Realtime DB setelah Base64)
 const MAX_TEXT_CHARS = 20000;               // Batas 20.000 karakter per klip teks
 const ACTIVE_ROOM_STORAGE_KEY = "dititip_active_room";
+const ROOM_HISTORY_STORAGE_KEY = "dititip_room_history";
 
 // State Aplikasi
 let currentRoomName = "";   // Nama asli room (case-sensitive)
@@ -40,6 +41,13 @@ let clipsMap = {};          // { id: { text, uploadedAt, expiresAt } }
 let selectedIds = new Set();
 let lastClickedIndex = -1;
 let roomTooltipTimer = null;
+
+// Elemen DOM Sidebar
+const sidebar = document.getElementById("sidebar");
+const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+const btnToggleSidebar = document.getElementById("btnToggleSidebar");
+const sidebarQuickAccess = document.getElementById("sidebarQuickAccess");
+const sidebarRoomsList = document.getElementById("sidebarRoomsList");
 
 // Elemen DOM
 const btnHome = document.getElementById("btnHome");
@@ -93,6 +101,110 @@ const fileList = document.getElementById("fileList");
 const uploadProgress = document.getElementById("uploadProgress");
 const uploadProgressText = document.getElementById("uploadProgressText");
 const toastEl = document.getElementById("toast");
+
+// ==========================================
+// SIDEBAR & RIWAYAT ROOM (24 JAM)
+// ==========================================
+function isMobileViewport() {
+  return window.innerWidth <= 1024;
+}
+
+function closeMobileSidebar() {
+  if (!sidebar || !sidebarBackdrop) return;
+  sidebar.classList.remove("mobile-open");
+  sidebarBackdrop.classList.add("hidden");
+}
+
+function toggleSidebar() {
+  if (!sidebar) return;
+  if (isMobileViewport()) {
+    const isOpen = sidebar.classList.toggle("mobile-open");
+    sidebarBackdrop.classList.toggle("hidden", !isOpen);
+  } else {
+    sidebar.classList.toggle("collapsed");
+  }
+}
+
+if (btnToggleSidebar) {
+  btnToggleSidebar.addEventListener("click", toggleSidebar);
+}
+if (sidebarBackdrop) {
+  sidebarBackdrop.addEventListener("click", closeMobileSidebar);
+}
+
+function loadRoomHistory() {
+  try {
+    const raw = localStorage.getItem(ROOM_HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const now = Date.now();
+    // Pertahankan hanya room yang belum melewati 24 jam
+    const valid = parsed.filter((item) => item && item.name && item.expiresAt > now);
+    if (valid.length !== parsed.length) {
+      localStorage.setItem(ROOM_HISTORY_STORAGE_KEY, JSON.stringify(valid));
+    }
+    return valid;
+  } catch {
+    return [];
+  }
+}
+
+function saveRoomToHistory(roomName) {
+  if (!roomName) return;
+  const now = Date.now();
+  const list = loadRoomHistory().filter((item) => item.name !== roomName);
+  // Masukkan room yang baru dibuat/dibuka di urutan paling atas
+  list.unshift({
+    name: roomName,
+    expiresAt: now + ROOM_TTL_MS
+  });
+  try {
+    localStorage.setItem(ROOM_HISTORY_STORAGE_KEY, JSON.stringify(list));
+  } catch {}
+  renderSidebarRooms();
+}
+
+function renderSidebarRooms() {
+  if (!sidebarRoomsList || !sidebarQuickAccess) return;
+
+  // Status aktif pada tombol Quick Access
+  sidebarQuickAccess.classList.toggle("active", !currentRoomName);
+
+  const rooms = loadRoomHistory();
+  sidebarRoomsList.innerHTML = "";
+
+  rooms.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "sidebar-item" + (currentRoomName === item.name ? " active" : "");
+    btn.title = item.name;
+
+    btn.innerHTML = `
+      <svg class="sidebar-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 19H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v3.5"/>
+        <rect x="15" y="14" width="7" height="6" rx="1"/>
+        <path d="M16.5 14v-1.5a2 2 0 0 1 4 0V14"/>
+      </svg>
+      <span class="sidebar-label"></span>
+    `;
+    btn.querySelector(".sidebar-label").textContent = item.name;
+
+    btn.addEventListener("click", () => {
+      switchMode(item.name);
+      if (isMobileViewport()) closeMobileSidebar();
+    });
+
+    sidebarRoomsList.appendChild(btn);
+  });
+}
+
+if (sidebarQuickAccess) {
+  sidebarQuickAccess.addEventListener("click", () => {
+    switchMode("");
+    if (isMobileViewport()) closeMobileSidebar();
+  });
+}
 
 // ==========================================
 // POPUP PENUNJUK KOTAK ROOM (10 DETIK / SESI)
@@ -245,6 +357,7 @@ async function switchMode(roomName = "", preserveSearch = false) {
     shareBtnText.textContent = "Bagikan";
     btnExitRoom.classList.add("hidden");
     updateBottomNavState(false);
+    renderSidebarRooms();
 
     history.replaceState(null, "", `${window.location.pathname}${searchSuffix}`);
   } else {
@@ -252,6 +365,7 @@ async function switchMode(roomName = "", preserveSearch = false) {
       localStorage.setItem(ACTIVE_ROOM_STORAGE_KEY, roomName);
     } catch {}
 
+    saveRoomToHistory(roomName);
     hideRoomTooltip();
     currentRoomHash = await sha256(roomName);
     roomInput.value = roomName;
@@ -813,7 +927,10 @@ async function processIncomingShare() {
 }
 
 // Event Listeners UI
-btnHome.addEventListener("click", () => switchMode(""));
+btnHome.addEventListener("click", () => {
+  switchMode("");
+  if (isMobileViewport()) closeMobileSidebar();
+});
 btnExitRoom.addEventListener("click", () => switchMode(""));
 
 // Event Listeners Bottom Navigation Bar
@@ -1053,6 +1170,11 @@ setInterval(() => {
     });
   }
 }, 1000);
+
+// Bersihkan riwayat room di sidebar setiap menit jika ada yang sudah lewat 24 jam
+setInterval(() => {
+  renderSidebarRooms();
+}, 60000);
 
 // Inisialisasi dari URL (#room=...) & Cek Kiriman Menu Share
 async function initFromUrl() {
