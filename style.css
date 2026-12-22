@@ -404,6 +404,48 @@ body {
   flex-wrap: wrap;
 }
 
+/* Kartu Keterangan Mode Terpisah (Bisa Ditutup Manual) */
+.mode-desc-card {
+  position: relative;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-text);
+  border-radius: 10px;
+  padding: 12px 38px 12px 14px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.mode-desc-card.is-private {
+  background: var(--private-bg);
+  border-color: var(--private-border);
+  color: var(--private-text);
+}
+
+.mode-desc-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  opacity: 0.65;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.mode-desc-close:hover {
+  opacity: 1;
+  background: rgba(15, 23, 42, 0.08);
+}
+
 /* Buttons dengan Efek Top-Lit Elevation */
 button {
   display: inline-flex;
