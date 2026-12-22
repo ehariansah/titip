@@ -58,10 +58,18 @@ const btnCloseRoomTooltip = document.getElementById("btnCloseRoomTooltip");
 const modeBanner = document.getElementById("modeBanner");
 const modeBadge = document.getElementById("modeBadge");
 const modeDesc = document.getElementById("modeDesc");
+const modeDescCard = document.getElementById("modeDescCard");
+const btnCloseModeDesc = document.getElementById("btnCloseModeDesc");
 const btnShowQr = document.getElementById("btnShowQr");
 const btnShareLink = document.getElementById("btnShareLink");
 const shareBtnText = document.getElementById("shareBtnText");
 const btnExitRoom = document.getElementById("btnExitRoom");
+
+if (btnCloseModeDesc && modeDescCard) {
+  btnCloseModeDesc.addEventListener("click", () => {
+    modeDescCard.classList.add("hidden");
+  });
+}
 
 // DOM Bottom Navigation Bar (Mobile & Tablet)
 const navQuickAccess = document.getElementById("navQuickAccess");
@@ -356,6 +364,9 @@ async function switchMode(roomName = "", preserveSearch = false) {
     currentClipsRef = ref(db, "quick_clips");
 
     modeBanner.classList.remove("is-private");
+    if (modeDescCard) {
+      modeDescCard.classList.remove("is-private", "hidden");
+    }
     modeBadge.className = "badge badge-public";
     modeBadge.textContent = "QUICK ACCESS";
     modeDesc.innerHTML =
@@ -379,8 +390,12 @@ async function switchMode(roomName = "", preserveSearch = false) {
     currentClipsRef = ref(db, `rooms/${currentRoomHash}/clips`);
 
     modeBanner.classList.add("is-private");
+    if (modeDescCard) {
+      modeDescCard.classList.add("is-private");
+      modeDescCard.classList.remove("hidden");
+    }
     modeBadge.className = "badge badge-private";
-    modeBadge.textContent = `ROOM PRIVAT`;
+    modeBadge.textContent = `ROOM PRIVAT: ${roomName}`;
     modeDesc.innerHTML = `File dan teks yang dibagikan di sini hanya dapat diakses oleh perangkat lain yang membuka nama room yang sama.`;
     shareBtnText.textContent = "Bagikan Room";
     btnExitRoom.classList.remove("hidden");
