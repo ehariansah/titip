@@ -53,6 +53,14 @@ body {
   flex-direction: column;
 }
 
+/* Pembungkus Header & Mode Banner agar tetap di atas saat di-scroll */
+.sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  width: 100%;
+}
+
 /* Sidebar Kiri */
 .sidebar {
   width: var(--sidebar-width);
@@ -1301,6 +1309,14 @@ button {
 }
 
 @media (max-width: 640px) {
+  .mode-actions .btn-outline {
+    padding: 6px 8px;
+  }
+
+  .mode-actions .btn-outline span {
+    display: none;
+  }
+
   .selection-actions {
     border-right: none;
     padding-right: 0;
