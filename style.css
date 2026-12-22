@@ -628,7 +628,6 @@ button {
   color: inherit;
   border-color: rgba(146, 64, 14, 0.35);
   padding: 6px 12px;
-  font-size: 0.84rem;
   box-shadow:
     inset 0 1px 0 #ffffff,
     0 1px 3px rgba(15, 23, 42, 0.08);
@@ -1310,7 +1309,7 @@ button {
 
 @media (max-width: 640px) {
   .mode-actions .btn-outline {
-    padding: 6px 8px;
+    padding: 6px 12px;
   }
 
   .mode-actions .btn-outline span {
