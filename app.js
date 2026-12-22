@@ -630,7 +630,7 @@ async function switchMode(roomName = "", preserveSearch = false) {
     }
     modeBadge.className = "badge badge-private";
     modeBadge.textContent = `ROOM PRIVAT: ${roomName}`;
-    modeDesc.innerHTML = `File dan teks yang dibagikan di sini hanya dapat diakses oleh perangkat lain yang membuka nama room yang sama (terenkripsi otomatis di browser).`;
+    modeDesc.innerHTML = `File dan teks yang dibagikan di sini hanya dapat diakses oleh perangkat lain yang membuka nama room yang sama.`;
     shareBtnText.textContent = "Bagikan Room";
     updateBottomNavState(true);
 
