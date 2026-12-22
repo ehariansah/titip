@@ -1308,10 +1308,6 @@ button {
 }
 
 @media (max-width: 640px) {
-  .mode-actions .btn-outline {
-    padding: 6px 12px;
-  }
-
   .mode-actions .btn-outline span {
     display: none;
   }
