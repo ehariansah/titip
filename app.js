@@ -30,10 +30,12 @@ const MAX_FILE_BYTES = 7 * 1024 * 1024;     // 7 MB (aman untuk batas 10 MB Real
 const MAX_TEXT_CHARS = 20000;               // Batas 20.000 karakter per klip teks
 const ACTIVE_ROOM_STORAGE_KEY = "dititip_active_room";
 const ROOM_HISTORY_STORAGE_KEY = "dititip_room_history";
+const E2EE_SALT_PREFIX = "dititip-e2ee-v1:";
 
 // State Aplikasi
 let currentRoomName = "";   // Nama asli room (case-sensitive)
 let currentRoomHash = "";   // Hash SHA-256 untuk path database
+let currentRoomKey = null;  // CryptoKey AES-GCM 256-bit (hanya ada di memori browser)
 let currentFilesRef = null;
 let currentClipsRef = null;
 let filesMap = {};          // { id: { name, size, type, dataUrl, uploadedAt, expiresAt } }
@@ -113,6 +115,74 @@ const fileList = document.getElementById("fileList");
 const uploadProgress = document.getElementById("uploadProgress");
 const uploadProgressText = document.getElementById("uploadProgressText");
 const toastEl = document.getElementById("toast");
+
+// ==========================================
+// ENKRIPSI END-TO-END OTOMATIS (AES-GCM 256)
+// ==========================================
+function bytesToBase64(bytes) {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(base64) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function deriveRoomKey(roomName) {
+  const enc = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(roomName),
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
+  return crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt: enc.encode(E2EE_SALT_PREFIX + roomName),
+      iterations: 100000,
+      hash: "SHA-256"
+    },
+    baseKey,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+async function encryptText(plainText, key) {
+  const enc = new TextEncoder();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipherBuffer = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    enc.encode(plainText)
+  );
+  return `${bytesToBase64(iv)}:${bytesToBase64(new Uint8Array(cipherBuffer))}`;
+}
+
+async function decryptText(payload, key) {
+  if (!payload || !key || !payload.includes(":")) return payload;
+  const [ivB64, cipherB64] = payload.split(":");
+  const iv = base64ToBytes(ivB64);
+  const cipherBytes = base64ToBytes(cipherB64);
+  const plainBuffer = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv },
+    key,
+    cipherBytes
+  );
+  return new TextDecoder().decode(plainBuffer);
+}
 
 // ==========================================
 // SIDEBAR, RIWAYAT ROOM & MENU KONTEKS
@@ -522,6 +592,7 @@ async function switchMode(roomName = "", preserveSearch = false) {
     } catch {}
 
     currentRoomHash = "";
+    currentRoomKey = null;
     roomInput.value = "";
     currentFilesRef = ref(db, "quick_access");
     currentClipsRef = ref(db, "quick_clips");
@@ -547,6 +618,7 @@ async function switchMode(roomName = "", preserveSearch = false) {
     saveRoomToHistory(roomName);
     hideRoomTooltip();
     currentRoomHash = await sha256(roomName);
+    currentRoomKey = await deriveRoomKey(roomName);
     roomInput.value = roomName;
     currentFilesRef = ref(db, `rooms/${currentRoomHash}/files`);
     currentClipsRef = ref(db, `rooms/${currentRoomHash}/clips`);
@@ -558,30 +630,49 @@ async function switchMode(roomName = "", preserveSearch = false) {
     }
     modeBadge.className = "badge badge-private";
     modeBadge.textContent = `ROOM PRIVAT: ${roomName}`;
-    modeDesc.innerHTML = `File dan teks yang dibagikan di sini hanya dapat diakses oleh perangkat lain yang membuka nama room yang sama.`;
+    modeDesc.innerHTML = `File dan teks yang dibagikan di sini hanya dapat diakses oleh perangkat lain yang membuka nama room yang sama (terenkripsi otomatis di browser).`;
     shareBtnText.textContent = "Bagikan Room";
     updateBottomNavState(true);
 
     history.replaceState(null, "", `${window.location.pathname}${searchSuffix}#room=${encodeURIComponent(roomName)}`);
   }
 
+  const activeKey = currentRoomKey;
+  const activeHash = currentRoomHash;
+
   // Dengarkan perubahan daftar file secara real-time
-  onValue(currentFilesRef, (snapshot) => {
+  onValue(currentFilesRef, async (snapshot) => {
     const val = snapshot.val() || {};
     const now = Date.now();
     const validFiles = {};
 
-    Object.entries(val).forEach(([id, item]) => {
+    for (const [id, item] of Object.entries(val)) {
       if (item.expiresAt && item.expiresAt <= now) {
-        const expiredRef = currentRoomHash
-          ? ref(db, `rooms/${currentRoomHash}/files/${id}`)
+        const expiredRef = activeHash
+          ? ref(db, `rooms/${activeHash}/files/${id}`)
           : ref(db, `quick_access/${id}`);
         remove(expiredRef);
+        continue;
+      }
+
+      if (item.encrypted && activeKey) {
+        try {
+          const decryptedName = await decryptText(item.name, activeKey);
+          const decryptedDataUrl = await decryptText(item.dataUrl, activeKey);
+          validFiles[id] = {
+            ...item,
+            name: decryptedName,
+            dataUrl: decryptedDataUrl
+          };
+        } catch (err) {
+          console.error("Gagal mendekripsi file:", id, err);
+        }
       } else {
         validFiles[id] = item;
       }
-    });
+    }
 
+    if (activeHash !== currentRoomHash) return;
     filesMap = validFiles;
 
     for (const id of selectedIds) {
@@ -592,22 +683,36 @@ async function switchMode(roomName = "", preserveSearch = false) {
   });
 
   // Dengarkan perubahan Quick Text / Live Clipboard secara real-time
-  onValue(currentClipsRef, (snapshot) => {
+  onValue(currentClipsRef, async (snapshot) => {
     const val = snapshot.val() || {};
     const now = Date.now();
     const validClips = {};
 
-    Object.entries(val).forEach(([id, item]) => {
+    for (const [id, item] of Object.entries(val)) {
       if (item.expiresAt && item.expiresAt <= now) {
-        const expiredRef = currentRoomHash
-          ? ref(db, `rooms/${currentRoomHash}/clips/${id}`)
+        const expiredRef = activeHash
+          ? ref(db, `rooms/${activeHash}/clips/${id}`)
           : ref(db, `quick_clips/${id}`);
         remove(expiredRef);
+        continue;
+      }
+
+      if (item.encrypted && activeKey) {
+        try {
+          const decryptedText = await decryptText(item.text, activeKey);
+          validClips[id] = {
+            ...item,
+            text: decryptedText
+          };
+        } catch (err) {
+          console.error("Gagal mendekripsi teks:", id, err);
+        }
       } else {
         validClips[id] = item;
       }
-    });
+    }
 
+    if (activeHash !== currentRoomHash) return;
     clipsMap = validClips;
     renderClipboard();
   });
@@ -660,9 +765,15 @@ async function sendQuickText() {
       ? ref(db, `rooms/${currentRoomHash}/clips`)
       : ref(db, "quick_clips");
 
+    const isEncrypted = Boolean(currentRoomKey);
+    const payloadText = isEncrypted
+      ? await encryptText(text, currentRoomKey)
+      : text;
+
     const newClipRef = push(targetRef);
     await set(newClipRef, {
-      text: text,
+      text: payloadText,
+      encrypted: isEncrypted,
       uploadedAt: now,
       expiresAt: now + ttl
     });
@@ -933,7 +1044,9 @@ async function uploadSingleBlob(blob, fileName, fileType) {
   }
 
   uploadProgress.classList.remove("hidden");
-  uploadProgressText.textContent = `Mengunggah ${fileName}...`;
+  uploadProgressText.textContent = currentRoomKey
+    ? `Mengenkripsi & mengunggah ${fileName}...`
+    : `Mengunggah ${fileName}...`;
 
   try {
     const dataUrl = await fileToDataURL(blob);
@@ -944,12 +1057,21 @@ async function uploadSingleBlob(blob, fileName, fileType) {
       ? ref(db, `rooms/${currentRoomHash}/files`)
       : ref(db, "quick_access");
 
+    const isEncrypted = Boolean(currentRoomKey);
+    const payloadName = isEncrypted
+      ? await encryptText(fileName, currentRoomKey)
+      : fileName;
+    const payloadDataUrl = isEncrypted
+      ? await encryptText(dataUrl, currentRoomKey)
+      : dataUrl;
+
     const newFileRef = push(targetRef);
     await set(newFileRef, {
-      name: fileName,
+      name: payloadName,
       size: blob.size,
       type: fileType || "application/octet-stream",
-      dataUrl: dataUrl,
+      dataUrl: payloadDataUrl,
+      encrypted: isEncrypted,
       uploadedAt: now,
       expiresAt: now + ttl
     });
