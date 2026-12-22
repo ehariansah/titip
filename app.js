@@ -41,13 +41,18 @@ let clipsMap = {};          // { id: { text, uploadedAt, expiresAt } }
 let selectedIds = new Set();
 let lastClickedIndex = -1;
 let roomTooltipTimer = null;
+let activeContextRoom = "";
 
-// Elemen DOM Sidebar
+// Elemen DOM Sidebar & Context Menu
 const sidebar = document.getElementById("sidebar");
 const sidebarBackdrop = document.getElementById("sidebarBackdrop");
 const btnToggleSidebar = document.getElementById("btnToggleSidebar");
 const sidebarQuickAccess = document.getElementById("sidebarQuickAccess");
 const sidebarRoomsList = document.getElementById("sidebarRoomsList");
+const roomContextMenu = document.getElementById("roomContextMenu");
+const btnCtxPin = document.getElementById("btnCtxPin");
+const ctxPinLabel = document.getElementById("ctxPinLabel");
+const btnCtxDelete = document.getElementById("btnCtxDelete");
 
 // Elemen DOM
 const btnHome = document.getElementById("btnHome");
@@ -63,7 +68,6 @@ const btnCloseModeDesc = document.getElementById("btnCloseModeDesc");
 const btnShowQr = document.getElementById("btnShowQr");
 const btnShareLink = document.getElementById("btnShareLink");
 const shareBtnText = document.getElementById("shareBtnText");
-const btnExitRoom = document.getElementById("btnExitRoom");
 
 if (btnCloseModeDesc && modeDescCard) {
   btnCloseModeDesc.addEventListener("click", () => {
@@ -111,19 +115,83 @@ const uploadProgressText = document.getElementById("uploadProgressText");
 const toastEl = document.getElementById("toast");
 
 // ==========================================
-// SIDEBAR & RIWAYAT ROOM (24 JAM)
+// SIDEBAR, RIWAYAT ROOM & MENU KONTEKS
 // ==========================================
 function isMobileViewport() {
   return window.innerWidth <= 1024;
 }
 
+function closeRoomContextMenu() {
+  if (!roomContextMenu) return;
+  roomContextMenu.classList.add("hidden");
+  activeContextRoom = "";
+  document.querySelectorAll(".sidebar-room-row.menu-open").forEach((el) => {
+    el.classList.remove("menu-open");
+  });
+}
+
+function openRoomContextMenu(roomName, x, y, rowEl) {
+  if (!roomContextMenu) return;
+  closeRoomContextMenu();
+
+  const rooms = loadRoomHistory();
+  const target = rooms.find((item) => item.name === roomName);
+  const isPinned = Boolean(target && target.pinned);
+
+  activeContextRoom = roomName;
+  ctxPinLabel.textContent = isPinned ? "Lepas Sematan" : "Sematkan";
+  if (rowEl) rowEl.classList.add("menu-open");
+
+  roomContextMenu.classList.remove("hidden");
+
+  // Posisikan agar tidak keluar dari batas layar
+  const menuW = roomContextMenu.offsetWidth || 160;
+  const menuH = roomContextMenu.offsetHeight || 88;
+  const posX = Math.min(x, window.innerWidth - menuW - 8);
+  const posY = Math.min(y, window.innerHeight - menuH - 8);
+  roomContextMenu.style.left = `${Math.max(8, posX)}px`;
+  roomContextMenu.style.top = `${Math.max(8, posY)}px`;
+}
+
+if (btnCtxPin) {
+  btnCtxPin.addEventListener("click", () => {
+    if (!activeContextRoom) return;
+    togglePinRoom(activeContextRoom);
+    closeRoomContextMenu();
+  });
+}
+
+if (btnCtxDelete) {
+  btnCtxDelete.addEventListener("click", () => {
+    if (!activeContextRoom) return;
+    deleteRoomFromHistory(activeContextRoom);
+    closeRoomContextMenu();
+  });
+}
+
+document.addEventListener("click", (e) => {
+  if (
+    roomContextMenu &&
+    !roomContextMenu.classList.contains("hidden") &&
+    !roomContextMenu.contains(e.target) &&
+    !e.target.closest(".sidebar-room-more")
+  ) {
+    closeRoomContextMenu();
+  }
+});
+
+window.addEventListener("resize", closeRoomContextMenu);
+if (sidebar) sidebar.addEventListener("scroll", closeRoomContextMenu);
+
 function closeMobileSidebar() {
+  closeRoomContextMenu();
   if (!sidebar || !sidebarBackdrop) return;
   sidebar.classList.remove("mobile-open");
   sidebarBackdrop.classList.add("hidden");
 }
 
 function toggleSidebar() {
+  closeRoomContextMenu();
   if (!sidebar) return;
   if (isMobileViewport()) {
     const isOpen = sidebar.classList.toggle("mobile-open");
@@ -147,8 +215,10 @@ function loadRoomHistory() {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     const now = Date.now();
-    // Pertahankan hanya room yang belum melewati 24 jam
-    const valid = parsed.filter((item) => item && item.name && item.expiresAt > now);
+    // Room yang disematkan (pinned) tetap bertahan meski melewati 24 jam
+    const valid = parsed.filter(
+      (item) => item && item.name && (item.pinned || item.expiresAt > now)
+    );
     if (valid.length !== parsed.length) {
       localStorage.setItem(ROOM_HISTORY_STORAGE_KEY, JSON.stringify(valid));
     }
@@ -156,6 +226,12 @@ function loadRoomHistory() {
   } catch {
     return [];
   }
+}
+
+function saveRoomHistory(list) {
+  try {
+    localStorage.setItem(ROOM_HISTORY_STORAGE_KEY, JSON.stringify(list));
+  } catch {}
 }
 
 function saveRoomToHistory(roomName) {
@@ -166,32 +242,59 @@ function saveRoomToHistory(roomName) {
 
   // Jika room sudah ada di riwayat, jangan ubah posisinya
   if (existingIndex === -1) {
-    // Room baru ditambahkan di urutan paling atas
     list.unshift({
       name: roomName,
-      expiresAt: now + ROOM_TTL_MS
+      expiresAt: now + ROOM_TTL_MS,
+      pinned: false
     });
-    try {
-      localStorage.setItem(ROOM_HISTORY_STORAGE_KEY, JSON.stringify(list));
-    } catch {}
+    saveRoomHistory(list);
   }
 
   renderSidebarRooms();
 }
 
+function togglePinRoom(roomName) {
+  const list = loadRoomHistory();
+  const idx = list.findIndex((item) => item.name === roomName);
+  if (idx === -1) return;
+
+  list[idx].pinned = !list[idx].pinned;
+  saveRoomHistory(list);
+  renderSidebarRooms();
+  showToast(
+    list[idx].pinned
+      ? `Room "${roomName}" disematkan.`
+      : `Sematan room "${roomName}" dilepas.`
+  );
+}
+
+function deleteRoomFromHistory(roomName) {
+  const list = loadRoomHistory().filter((item) => item.name !== roomName);
+  saveRoomHistory(list);
+  renderSidebarRooms();
+  showToast(`Room "${roomName}" dihapus dari sidebar.`);
+}
+
 function renderSidebarRooms() {
   if (!sidebarRoomsList || !sidebarQuickAccess) return;
 
-  // Status aktif pada tombol Quick Access
   sidebarQuickAccess.classList.toggle("active", !currentRoomName);
 
-  const rooms = loadRoomHistory();
+  const rawRooms = loadRoomHistory();
+  // Urutkan room yang disematkan selalu berada di atas tanpa mengubah urutan relatifnya
+  const pinnedRooms = rawRooms.filter((r) => r.pinned);
+  const regularRooms = rawRooms.filter((r) => !r.pinned);
+  const sortedRooms = [...pinnedRooms, ...regularRooms];
+
   sidebarRoomsList.innerHTML = "";
 
-  rooms.forEach((item) => {
+  sortedRooms.forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "sidebar-room-row" + (currentRoomName === item.name ? " active" : "");
+
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "sidebar-item" + (currentRoomName === item.name ? " active" : "");
+    btn.className = "sidebar-item";
     btn.title = item.name;
 
     btn.innerHTML = `
@@ -201,15 +304,76 @@ function renderSidebarRooms() {
         <path d="M16.5 14v-1.5a2 2 0 0 1 4 0V14"/>
       </svg>
       <span class="sidebar-label"></span>
+      ${
+        item.pinned
+          ? `<svg class="sidebar-pin-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-label="Disematkan">
+              <path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/>
+            </svg>`
+          : ""
+      }
     `;
     btn.querySelector(".sidebar-label").textContent = item.name;
 
+    // Dukungan tekan lama (long press) untuk tablet & smartphone
+    let longPressTimer = null;
+    let longPressTriggered = false;
+
+    const startPress = (e) => {
+      if (!isMobileViewport()) return;
+      longPressTriggered = false;
+      const touch = e.touches ? e.touches[0] : e;
+      const startX = touch.clientX;
+      const startY = touch.clientY;
+      longPressTimer = setTimeout(() => {
+        longPressTriggered = true;
+        if (navigator.vibrate) navigator.vibrate(25);
+        openRoomContextMenu(item.name, startX, startY, row);
+      }, 500);
+    };
+
+    const cancelPress = () => {
+      clearTimeout(longPressTimer);
+    };
+
+    btn.addEventListener("touchstart", startPress, { passive: true });
+    btn.addEventListener("touchend", cancelPress);
+    btn.addEventListener("touchmove", cancelPress);
+    btn.addEventListener("touchcancel", cancelPress);
+    btn.addEventListener("contextmenu", (e) => {
+      if (isMobileViewport()) e.preventDefault();
+    });
+
     btn.addEventListener("click", () => {
+      if (longPressTriggered) {
+        longPressTriggered = false;
+        return;
+      }
       switchMode(item.name);
       if (isMobileViewport()) closeMobileSidebar();
     });
 
-    sidebarRoomsList.appendChild(btn);
+    // Tombol titik 3 di kanan (khusus desktop saat hover)
+    const moreBtn = document.createElement("button");
+    moreBtn.type = "button";
+    moreBtn.className = "sidebar-room-more";
+    moreBtn.title = "Opsi room";
+    moreBtn.setAttribute("aria-label", `Opsi untuk room ${item.name}`);
+    moreBtn.innerHTML = `
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+        <circle cx="12" cy="5" r="2"/>
+        <circle cx="12" cy="12" r="2"/>
+        <circle cx="12" cy="19" r="2"/>
+      </svg>
+    `;
+    moreBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const rect = moreBtn.getBoundingClientRect();
+      openRoomContextMenu(item.name, rect.right - 4, rect.bottom + 4, row);
+    });
+
+    row.appendChild(btn);
+    row.appendChild(moreBtn);
+    sidebarRoomsList.appendChild(row);
   });
 }
 
@@ -231,7 +395,6 @@ function hideRoomTooltip() {
 
 function maybeShowRoomTooltip() {
   if (!roomTooltip) return;
-  // Jangan tampilkan jika sudah berada di dalam room atau sudah pernah tampil di sesi ini
   if (currentRoomName || sessionStorage.getItem("dititip_room_tip_seen")) {
     return;
   }
@@ -372,7 +535,6 @@ async function switchMode(roomName = "", preserveSearch = false) {
     modeDesc.innerHTML =
       "Halaman ini bersifat publik, jangan unggah file rahasia atau sensitif di sini! Gunakan room privat untuk mengirim file sensitif.";
     shareBtnText.textContent = "Bagikan";
-    btnExitRoom.classList.add("hidden");
     updateBottomNavState(false);
     renderSidebarRooms();
 
@@ -398,7 +560,6 @@ async function switchMode(roomName = "", preserveSearch = false) {
     modeBadge.textContent = `ROOM PRIVAT: ${roomName}`;
     modeDesc.innerHTML = `File dan teks yang dibagikan di sini hanya dapat diakses oleh perangkat lain yang membuka nama room yang sama.`;
     shareBtnText.textContent = "Bagikan Room";
-    btnExitRoom.classList.remove("hidden");
     updateBottomNavState(true);
 
     history.replaceState(null, "", `${window.location.pathname}${searchSuffix}#room=${encodeURIComponent(roomName)}`);
@@ -535,7 +696,7 @@ function renderClipboard() {
 
     const contentEl = document.createElement("div");
     contentEl.className = "clip-content";
-    contentEl.textContent = item.text; // textContent aman dari XSS
+    contentEl.textContent = item.text;
 
     const metaActions = document.createElement("div");
     metaActions.className = "clip-meta-actions";
@@ -587,7 +748,6 @@ window.addEventListener("resize", autoResizeQuickText);
 window.addEventListener("load", autoResizeQuickText);
 autoResizeQuickText();
 
-// Tekan Ctrl+Enter atau Cmd+Enter untuk langsung kirim teks
 quickTextInput.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
     e.preventDefault();
@@ -886,7 +1046,6 @@ async function processIncomingShare() {
 
   if (!isShared && !shareErr) return;
 
-  // Bersihkan parameter ?shared=1 atau ?share_err=1 dari bilah alamat
   const cleanUrl = `${window.location.pathname}${window.location.hash}`;
   history.replaceState(null, "", cleanUrl);
 
@@ -897,7 +1056,6 @@ async function processIncomingShare() {
 
   if (!("caches" in window)) return;
 
-  // Beri jeda singkat agar koneksi WebSocket Firebase siap di mode Quick Access maupun Room
   uploadProgress.classList.remove("hidden");
   uploadProgressText.textContent = "Menyiapkan berkas kiriman...";
   await new Promise((resolve) => setTimeout(resolve, 450));
@@ -905,7 +1063,6 @@ async function processIncomingShare() {
   try {
     const shareCache = await caches.open("dititip-share-temp");
 
-    // 1. Cek apakah ada file yang dibagikan
     const manifestRes = await shareCache.match("./__shared_manifest.json");
     if (manifestRes) {
       const manifest = await manifestRes.json();
@@ -928,7 +1085,6 @@ async function processIncomingShare() {
       }
     }
 
-    // 2. Cek apakah ada teks/tautan yang dibagikan
     const textRes = await shareCache.match("./__shared_text.txt");
     if (textRes) {
       const sharedText = await textRes.text();
@@ -952,7 +1108,6 @@ btnHome.addEventListener("click", () => {
   switchMode("");
   if (isMobileViewport()) closeMobileSidebar();
 });
-btnExitRoom.addEventListener("click", () => switchMode(""));
 
 // Event Listeners Bottom Navigation Bar
 if (navQuickAccess) {
@@ -1125,7 +1280,6 @@ window.addEventListener("paste", async (e) => {
       if (item.kind === "file") {
         const file = item.getAsFile();
         if (file) {
-          // Jika hasil screenshot/gambar clipboard memakai nama generik "image.png", beri stempel waktu
           if (!file.name || file.name === "image.png" || file.name === "blob") {
             const ext = (file.type && file.type.split("/")[1]) || "png";
             const now = new Date();
@@ -1212,8 +1366,6 @@ async function initFromUrl() {
     }
   }
 
-  // Jika dibuka dari menu Share Android & sebelumnya sedang berada di dalam Room Privat,
-  // kembalikan otomatis ke Room Privat tersebut agar file tidak masuk ke Quick Access
   if (isIncomingShare) {
     let savedRoom = "";
     try {
