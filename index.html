@@ -121,64 +121,66 @@
 
     <!-- Kolom Utama (Header + Banner + Workspace) -->
     <div class="main-column">
-      <!-- Bar Header Utama -->
-      <header class="top-bar">
-        <button
-          type="button"
-          class="hamburger-btn"
-          id="btnToggleSidebar"
-          title="Buka / Tutup Menu Sidebar"
-          aria-label="Buka atau tutup menu sidebar"
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <line x1="3" y1="6" x2="21" y2="6"/>
-            <line x1="3" y1="12" x2="21" y2="12"/>
-            <line x1="3" y1="18" x2="21" y2="18"/>
-          </svg>
-        </button>
+      <div class="sticky-header">
+        <!-- Bar Header Utama -->
+        <header class="top-bar">
+          <button
+            type="button"
+            class="hamburger-btn"
+            id="btnToggleSidebar"
+            title="Buka / Tutup Menu Sidebar"
+            aria-label="Buka atau tutup menu sidebar"
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <line x1="3" y1="12" x2="21" y2="12"/>
+              <line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+          </button>
 
-        <div class="room-box-wrapper">
-          <form class="room-box" id="roomForm" autocomplete="off">
-            <input
-              type="text"
-              id="roomInput"
-              placeholder="Ketik nama room privat..."
-              aria-label="Nama Room Privat"
-            />
-            <button type="submit" id="btnOpenRoom">Buka</button>
-          </form>
+          <div class="room-box-wrapper">
+            <form class="room-box" id="roomForm" autocomplete="off">
+              <input
+                type="text"
+                id="roomInput"
+                placeholder="Ketik nama room privat..."
+                aria-label="Nama Room Privat"
+              />
+              <button type="submit" id="btnOpenRoom">Buka</button>
+            </form>
 
-          <!-- Popup Penunjuk Kotak Room (Muncul 10 detik sekali per sesi) -->
-          <div class="room-tooltip hidden" id="roomTooltip" role="status">
-            <div class="room-tooltip-arrow"></div>
-            <span class="room-tooltip-text">Masukkan nama room yang sama di dua perangkat atau lebih untuk berbagi file secara privat.</span>
-            <button type="button" class="room-tooltip-close" id="btnCloseRoomTooltip" aria-label="Tutup petunjuk">&times;</button>
+            <!-- Popup Penunjuk Kotak Room (Muncul 10 detik sekali per sesi) -->
+            <div class="room-tooltip hidden" id="roomTooltip" role="status">
+              <div class="room-tooltip-arrow"></div>
+              <span class="room-tooltip-text">Masukkan nama room yang sama di dua perangkat atau lebih untuk berbagi file secara privat.</span>
+              <button type="button" class="room-tooltip-close" id="btnCloseRoomTooltip" aria-label="Tutup petunjuk">&times;</button>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <!-- Bar Status Mode (Menempel tepat di bawah header top-bar) -->
-      <section class="mode-banner" id="modeBanner">
-        <div class="mode-info">
-          <span class="badge badge-public" id="modeBadge">QUICK ACCESS • PUBLIK</span>
-        </div>
-        <div class="mode-actions">
-          <button type="button" class="btn-outline" id="btnShowQr" title="Tampilkan QR Code Tautan">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
-              <rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-7"/>
-            </svg>
-            <span>QR Code</span>
-          </button>
-          <button type="button" class="btn-outline" id="btnShareLink">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
-            </svg>
-            <span id="shareBtnText">Bagikan</span>
-          </button>
-        </div>
-      </section>
+        <!-- Bar Status Mode (Menempel tepat di bawah header top-bar) -->
+        <section class="mode-banner" id="modeBanner">
+          <div class="mode-info">
+            <span class="badge badge-public" id="modeBadge">QUICK ACCESS • PUBLIK</span>
+          </div>
+          <div class="mode-actions">
+            <button type="button" class="btn-outline" id="btnShowQr" title="Tampilkan QR Code Tautan" aria-label="QR Code">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+                <rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3z"/><path d="M20 14v7h-7"/>
+              </svg>
+              <span>QR Code</span>
+            </button>
+            <button type="button" class="btn-outline" id="btnShareLink" title="Bagikan Tautan" aria-label="Bagikan">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+              </svg>
+              <span id="shareBtnText">Bagikan</span>
+            </button>
+          </div>
+        </section>
+      </div>
 
       <!-- Area Utama (Peringatan Mode, Live Clipboard, Dropzone & File Explorer) -->
       <main class="workspace" id="dropZone">
