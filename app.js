@@ -455,7 +455,7 @@ if (sidebarQuickAccess) {
 }
 
 // ==========================================
-// POPUP PENUNJUK KOTAK ROOM (10 DETIK / SESI)
+// POPUP PENUNJUK KOTAK ROOM (15 DETIK / SESI)
 // ==========================================
 function hideRoomTooltip() {
   if (!roomTooltip) return;
@@ -787,6 +787,24 @@ async function sendQuickText() {
   }
 }
 
+function escapeHtml(text) {
+  const div = document.createElement("div");
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function linkifyText(text) {
+  const escaped = escapeHtml(text);
+  // Deteksi pola https://..., http://..., atau www....
+  const urlRegex = /\b((?:https?:\/\/|www\.)[^\s<]+)/gi;
+  return escaped.replace(urlRegex, (url) => {
+    const href = url.startsWith("http://") || url.startsWith("https://")
+      ? url
+      : `https://${url}`;
+    return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="clip-link">${url}</a>`;
+  });
+}
+
 function renderClipboard() {
   const entries = Object.entries(clipsMap).sort(
     (a, b) => (b[1].uploadedAt || 0) - (a[1].uploadedAt || 0)
@@ -807,7 +825,7 @@ function renderClipboard() {
 
     const contentEl = document.createElement("div");
     contentEl.className = "clip-content";
-    contentEl.textContent = item.text;
+    contentEl.innerHTML = linkifyText(item.text);
 
     const metaActions = document.createElement("div");
     metaActions.className = "clip-meta-actions";
