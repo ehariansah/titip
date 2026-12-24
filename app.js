@@ -472,7 +472,7 @@ function maybeShowRoomTooltip() {
   roomTooltip.classList.remove("hidden");
   roomTooltipTimer = setTimeout(() => {
     hideRoomTooltip();
-  }, 10000);
+  }, 15000);
 }
 
 if (btnCloseRoomTooltip) {
