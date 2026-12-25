@@ -149,7 +149,7 @@
               <button type="submit" id="btnOpenRoom">Buka</button>
             </form>
 
-            <!-- Popup Penunjuk Kotak Room (Muncul 10 detik sekali per sesi) -->
+            <!-- Popup Penunjuk Kotak Room (Muncul 15 detik sekali per sesi) -->
             <div class="room-tooltip hidden" id="roomTooltip" role="status">
               <div class="room-tooltip-arrow"></div>
               <span class="room-tooltip-text">Masukkan atau buka nama room yang sama di dua perangkat atau lebih untuk berbagi file secara privat.</span>
@@ -207,7 +207,16 @@
               rows="1"
               placeholder="Quick Text / Live Clipboard: Tempel tautan, kode, atau catatan singkat di sini untuk dibagikan instan..."
             ></textarea>
-            <button type="button" class="btn-primary btn-sm" id="btnSendText">Kirim Teks</button>
+            <div class="clipboard-footer">
+              <span class="char-counter" id="quickTextCounter">0 / 20000</span>
+              <button type="button" class="btn-primary btn-sm" id="btnSendText">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="22" y1="2" x2="11" y2="13"/>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+                <span>Kirim Teks</span>
+              </button>
+            </div>
           </div>
           <div class="clipboard-list hidden" id="clipboardList"></div>
         </section>
