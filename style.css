@@ -886,26 +886,26 @@ button {
 
 /* Empty State */
 .empty-state {
+  background: var(--surface);
+  border: 2px dashed var(--border);
+  border-radius: 16px;
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
+  transition: border-color 0.2s;
+}
+
+.empty-state:hover {
+  border-color: var(--primary);
 }
 
 .upload-card {
-  background: var(--surface);
-  border: 2px dashed var(--border);
-  border-radius: 16px;
   padding: 48px 32px;
   text-align: center;
   max-width: 560px;
   width: 100%;
-  transition: border-color 0.2s;
-}
-
-.upload-card:hover {
-  border-color: var(--primary);
 }
 
 .upload-icon {
