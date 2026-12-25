@@ -85,6 +85,7 @@ const navShare = document.getElementById("navShare");
 
 // DOM Quick Text / Live Clipboard
 const quickTextInput = document.getElementById("quickTextInput");
+const quickTextCounter = document.getElementById("quickTextCounter");
 const btnSendText = document.getElementById("btnSendText");
 const clipboardList = document.getElementById("clipboardList");
 
@@ -721,6 +722,13 @@ async function switchMode(roomName = "", preserveSearch = false) {
 // ==========================================
 // QUICK TEXT / LIVE CLIPBOARD
 // ==========================================
+function updateQuickTextCounter() {
+  if (!quickTextInput || !quickTextCounter) return;
+  const len = quickTextInput.value.length;
+  quickTextCounter.textContent = `${len} / ${MAX_TEXT_CHARS}`;
+  quickTextCounter.classList.toggle("is-limit", len > MAX_TEXT_CHARS);
+}
+
 function autoResizeQuickText() {
   if (!quickTextInput) return;
   const maxHeight = 160;
@@ -780,6 +788,7 @@ async function sendQuickText() {
 
     quickTextInput.value = "";
     autoResizeQuickText();
+    updateQuickTextCounter();
     showToast("Teks berhasil dikirim ke clipboard!");
   } catch (err) {
     console.error(err);
@@ -872,10 +881,17 @@ function renderClipboard() {
 }
 
 btnSendText.addEventListener("click", sendQuickText);
-quickTextInput.addEventListener("input", autoResizeQuickText);
+quickTextInput.addEventListener("input", () => {
+  autoResizeQuickText();
+  updateQuickTextCounter();
+});
 window.addEventListener("resize", autoResizeQuickText);
-window.addEventListener("load", autoResizeQuickText);
+window.addEventListener("load", () => {
+  autoResizeQuickText();
+  updateQuickTextCounter();
+});
 autoResizeQuickText();
+updateQuickTextCounter();
 
 quickTextInput.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
@@ -1232,6 +1248,7 @@ async function processIncomingShare() {
       if (sharedText) {
         quickTextInput.value = sharedText;
         autoResizeQuickText();
+        updateQuickTextCounter();
         showToast("Teks siap dikirim! Tekan 'Kirim Teks'.");
       }
     }
