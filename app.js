@@ -731,7 +731,6 @@ function updateQuickTextCounter() {
 
 function autoResizeQuickText() {
   if (!quickTextInput) return;
-  const maxHeight = 160;
 
   const originalValue = quickTextInput.value;
   const isUsingPlaceholder = originalValue === "";
@@ -746,13 +745,8 @@ function autoResizeQuickText() {
     quickTextInput.value = "";
   }
 
-  if (neededHeight > maxHeight) {
-    quickTextInput.style.height = `${maxHeight}px`;
-    quickTextInput.style.overflowY = "auto";
-  } else {
-    quickTextInput.style.height = `${neededHeight}px`;
-    quickTextInput.style.overflowY = "hidden";
-  }
+  quickTextInput.style.height = `${neededHeight}px`;
+  quickTextInput.style.overflowY = "hidden";
 }
 
 async function sendQuickText() {
