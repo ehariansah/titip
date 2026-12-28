@@ -1329,21 +1329,6 @@ button {
     color: var(--primary);
   }
 
-  .bottom-nav-item .nav-dot {
-    display: none;
-    position: absolute;
-    top: 7px;
-    right: calc(50% - 17px);
-    width: 7px;
-    height: 7px;
-    background: var(--primary);
-    border-radius: 50%;
-  }
-
-  .bottom-nav-item.active .nav-dot {
-    display: block;
-  }
-
   .upload-progress,
   .toast {
     bottom: 78px;
