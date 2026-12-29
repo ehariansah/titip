@@ -164,6 +164,13 @@
             <span class="badge badge-public" id="modeBadge">QUICK ACCESS • PUBLIK</span>
           </div>
           <div class="mode-actions">
+            <button type="button" class="btn-outline hidden" id="btnRoomSettings" title="Pengaturan Room Privat" aria-label="Pengaturan Room">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+              <span>Pengaturan</span>
+            </button>
             <button type="button" class="btn-outline" id="btnShowQr" title="Tampilkan QR Code Tautan" aria-label="QR Code">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
@@ -302,6 +309,54 @@
           <span id="uploadProgressText">Mengunggah berkas...</span>
         </div>
       </main>
+    </div>
+  </div>
+
+  <!-- Modal Pengaturan Room Privat -->
+  <div class="modal-backdrop hidden" id="roomSettingsModal">
+    <div class="modal-card settings-modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle">Pengaturan Room</h3>
+        <button type="button" class="modal-close" id="btnCloseSettings" aria-label="Tutup">&times;</button>
+      </div>
+      <p class="modal-subtitle" id="settingsModalSubtitle">
+        Hanya berlaku untuk file dan teks yang dikirim setelah pengaturan ini disimpan.
+      </p>
+
+      <div class="settings-body">
+        <div class="settings-group">
+          <label for="roomTtlSelect" class="settings-label">Waktu hapus otomatis (TTL)</label>
+          <select id="roomTtlSelect" class="settings-select">
+            <option value="300000">5 menit</option>
+            <option value="600000">10 menit</option>
+            <option value="3600000">1 jam</option>
+            <option value="21600000">6 jam</option>
+            <option value="86400000">24 jam</option>
+            <option value="604800000">7 hari</option>
+          </select>
+        </div>
+
+        <label class="settings-toggle">
+          <input type="checkbox" id="roomBurnFilesCheckbox" />
+          <span class="settings-toggle-text">
+            <strong>Sekali unduh (file)</strong>
+            <small>Berkas otomatis dihapus setelah diunduh.</small>
+          </span>
+        </label>
+
+        <label class="settings-toggle">
+          <input type="checkbox" id="roomBurnClipsCheckbox" />
+          <span class="settings-toggle-text">
+            <strong>Sekali baca (teks)</strong>
+            <small>Teks otomatis dihapus setelah disalin.</small>
+          </span>
+        </label>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary btn-sm" id="btnResetSettings">Reset Default</button>
+        <button type="button" class="btn-primary btn-sm" id="btnSaveSettings">Simpan</button>
+      </div>
     </div>
   </div>
 
