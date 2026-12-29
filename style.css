@@ -520,6 +520,20 @@ body {
   color: #1e40af;
 }
 
+.burn-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .mode-actions {
   display: flex;
   align-items: center;
@@ -1087,7 +1101,7 @@ button {
   padding-right: 16px;
 }
 
-.col-name span:last-child {
+.col-name span:nth-child(2) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1109,7 +1123,7 @@ button {
   color: #475569;
 }
 
-/* Modal QR Code */
+/* Modal QR Code & Pengaturan Room */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1130,6 +1144,76 @@ button {
   width: 100%;
   box-shadow: 0 15px 35px rgba(0, 0, 0, 0.18);
   text-align: center;
+}
+
+.settings-modal-card {
+  max-width: 400px;
+  text-align: left;
+}
+
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.settings-select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: var(--text);
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.settings-select:focus {
+  border-color: var(--primary);
+}
+
+.settings-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+.settings-toggle input {
+  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.settings-toggle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.88rem;
+}
+
+.settings-toggle-text small {
+  color: var(--muted);
+  font-size: 0.78rem;
 }
 
 .modal-header {
