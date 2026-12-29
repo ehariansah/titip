@@ -24,12 +24,21 @@ const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
 // Konstanta batas waktu & ukuran
-const QUICK_TTL_MS = 10 * 60 * 1000;        // 10 menit
-const ROOM_TTL_MS = 24 * 60 * 60 * 1000;    // 24 jam
+const QUICK_TTL_MS = 10 * 60 * 1000;        // 10 menit (Quick Access)
+const ROOM_TTL_MS = 24 * 60 * 60 * 1000;    // 24 jam (default Room Privat)
+const ALLOWED_ROOM_TTLS = new Set([
+  5 * 60 * 1000,
+  10 * 60 * 1000,
+  60 * 60 * 1000,
+  6 * 60 * 60 * 1000,
+  24 * 60 * 60 * 1000,
+  7 * 24 * 60 * 60 * 1000
+]);
 const MAX_FILE_BYTES = 7 * 1024 * 1024;     // 7 MB (aman untuk batas 10 MB Realtime DB setelah Base64)
 const MAX_TEXT_CHARS = 20000;               // Batas 20.000 karakter per klip teks
 const ACTIVE_ROOM_STORAGE_KEY = "dititip_active_room";
 const ROOM_HISTORY_STORAGE_KEY = "dititip_room_history";
+const ROOM_SETTINGS_PREFIX = "dititip_room_settings_";
 const E2EE_SALT_PREFIX = "dititip-e2ee-v1:";
 
 // State Aplikasi
@@ -38,8 +47,8 @@ let currentRoomHash = "";   // Hash SHA-256 untuk path database
 let currentRoomKey = null;  // CryptoKey AES-GCM 256-bit (hanya ada di memori browser)
 let currentFilesRef = null;
 let currentClipsRef = null;
-let filesMap = {};          // { id: { name, size, type, dataUrl, uploadedAt, expiresAt } }
-let clipsMap = {};          // { id: { text, uploadedAt, expiresAt } }
+let filesMap = {};          // { id: { name, size, type, dataUrl, uploadedAt, expiresAt, burnAfter } }
+let clipsMap = {};          // { id: { text, uploadedAt, expiresAt, burnAfter } }
 let selectedIds = new Set();
 let lastClickedIndex = -1;
 let roomTooltipTimer = null;
@@ -67,9 +76,20 @@ const modeBadge = document.getElementById("modeBadge");
 const modeDesc = document.getElementById("modeDesc");
 const modeDescCard = document.getElementById("modeDescCard");
 const btnCloseModeDesc = document.getElementById("btnCloseModeDesc");
+const btnRoomSettings = document.getElementById("btnRoomSettings");
 const btnShowQr = document.getElementById("btnShowQr");
 const btnShareLink = document.getElementById("btnShareLink");
 const shareBtnText = document.getElementById("shareBtnText");
+
+// DOM Modal Pengaturan Room
+const roomSettingsModal = document.getElementById("roomSettingsModal");
+const btnCloseSettings = document.getElementById("btnCloseSettings");
+const settingsModalSubtitle = document.getElementById("settingsModalSubtitle");
+const roomTtlSelect = document.getElementById("roomTtlSelect");
+const roomBurnFilesCheckbox = document.getElementById("roomBurnFilesCheckbox");
+const roomBurnClipsCheckbox = document.getElementById("roomBurnClipsCheckbox");
+const btnResetSettings = document.getElementById("btnResetSettings");
+const btnSaveSettings = document.getElementById("btnSaveSettings");
 
 if (btnCloseModeDesc && modeDescCard) {
   btnCloseModeDesc.addEventListener("click", () => {
@@ -116,6 +136,101 @@ const fileList = document.getElementById("fileList");
 const uploadProgress = document.getElementById("uploadProgress");
 const uploadProgressText = document.getElementById("uploadProgressText");
 const toastEl = document.getElementById("toast");
+
+// ==========================================
+// PENGATURAN ROOM PRIVAT (SNAPSHOT PER ITEM)
+// ==========================================
+function getDefaultRoomSettings() {
+  return {
+    ttlMs: ROOM_TTL_MS,
+    burnAfterDownload: false,
+    burnAfterRead: false
+  };
+}
+
+function loadRoomSettings(roomHash) {
+  if (!roomHash) return getDefaultRoomSettings();
+  try {
+    const raw = localStorage.getItem(ROOM_SETTINGS_PREFIX + roomHash);
+    if (!raw) return getDefaultRoomSettings();
+    const parsed = JSON.parse(raw);
+    const ttlMs = ALLOWED_ROOM_TTLS.has(Number(parsed.ttlMs))
+      ? Number(parsed.ttlMs)
+      : ROOM_TTL_MS;
+    return {
+      ttlMs,
+      burnAfterDownload: Boolean(parsed.burnAfterDownload),
+      burnAfterRead: Boolean(parsed.burnAfterRead)
+    };
+  } catch {
+    return getDefaultRoomSettings();
+  }
+}
+
+function saveRoomSettings(roomHash, settings) {
+  if (!roomHash) return;
+  try {
+    localStorage.setItem(
+      ROOM_SETTINGS_PREFIX + roomHash,
+      JSON.stringify({
+        ttlMs: ALLOWED_ROOM_TTLS.has(Number(settings.ttlMs))
+          ? Number(settings.ttlMs)
+          : ROOM_TTL_MS,
+        burnAfterDownload: Boolean(settings.burnAfterDownload),
+        burnAfterRead: Boolean(settings.burnAfterRead)
+      })
+    );
+  } catch {}
+}
+
+function openRoomSettingsModal() {
+  if (!currentRoomHash || !roomSettingsModal) return;
+  const cfg = loadRoomSettings(currentRoomHash);
+  settingsModalSubtitle.textContent = `Room "${currentRoomName}" — hanya berlaku untuk item baru setelah disimpan.`;
+  roomTtlSelect.value = String(cfg.ttlMs);
+  roomBurnFilesCheckbox.checked = cfg.burnAfterDownload;
+  roomBurnClipsCheckbox.checked = cfg.burnAfterRead;
+  roomSettingsModal.classList.remove("hidden");
+}
+
+function closeRoomSettingsModal() {
+  if (!roomSettingsModal) return;
+  roomSettingsModal.classList.add("hidden");
+}
+
+if (btnRoomSettings) {
+  btnRoomSettings.addEventListener("click", openRoomSettingsModal);
+}
+if (btnCloseSettings) {
+  btnCloseSettings.addEventListener("click", closeRoomSettingsModal);
+}
+if (roomSettingsModal) {
+  roomSettingsModal.addEventListener("click", (e) => {
+    if (e.target === roomSettingsModal) closeRoomSettingsModal();
+  });
+}
+if (btnResetSettings) {
+  btnResetSettings.addEventListener("click", () => {
+    const def = getDefaultRoomSettings();
+    roomTtlSelect.value = String(def.ttlMs);
+    roomBurnFilesCheckbox.checked = def.burnAfterDownload;
+    roomBurnClipsCheckbox.checked = def.burnAfterRead;
+  });
+}
+if (btnSaveSettings) {
+  btnSaveSettings.addEventListener("click", () => {
+    if (!currentRoomHash) return;
+    const ttlMs = Number(roomTtlSelect.value);
+    const nextCfg = {
+      ttlMs: ALLOWED_ROOM_TTLS.has(ttlMs) ? ttlMs : ROOM_TTL_MS,
+      burnAfterDownload: roomBurnFilesCheckbox.checked,
+      burnAfterRead: roomBurnClipsCheckbox.checked
+    };
+    saveRoomSettings(currentRoomHash, nextCfg);
+    closeRoomSettingsModal();
+    showToast("Pengaturan room disimpan untuk unggahan berikutnya.");
+  });
+}
 
 // ==========================================
 // ENKRIPSI END-TO-END OTOMATIS (AES-GCM 256)
@@ -215,7 +330,6 @@ function openRoomContextMenu(roomName, x, y, rowEl) {
 
   roomContextMenu.classList.remove("hidden");
 
-  // Posisikan agar tidak keluar dari batas layar
   const menuW = roomContextMenu.offsetWidth || 160;
   const menuH = roomContextMenu.offsetHeight || 88;
   const posX = Math.min(x, window.innerWidth - menuW - 8);
@@ -286,7 +400,6 @@ function loadRoomHistory() {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     const now = Date.now();
-    // Room yang disematkan (pinned) tetap bertahan meski melewati 24 jam
     const valid = parsed.filter(
       (item) => item && item.name && (item.pinned || item.expiresAt > now)
     );
@@ -311,7 +424,6 @@ function saveRoomToHistory(roomName) {
   const list = loadRoomHistory();
   const existingIndex = list.findIndex((item) => item.name === roomName);
 
-  // Jika room sudah ada di riwayat, jangan ubah posisinya
   if (existingIndex === -1) {
     list.unshift({
       name: roomName,
@@ -352,7 +464,6 @@ function renderSidebarRooms() {
   sidebarQuickAccess.classList.toggle("active", !currentRoomName);
 
   const rawRooms = loadRoomHistory();
-  // Urutkan room yang disematkan selalu berada di atas tanpa mengubah urutan relatifnya
   const pinnedRooms = rawRooms.filter((r) => r.pinned);
   const regularRooms = rawRooms.filter((r) => !r.pinned);
   const sortedRooms = [...pinnedRooms, ...regularRooms];
@@ -385,7 +496,6 @@ function renderSidebarRooms() {
     `;
     btn.querySelector(".sidebar-label").textContent = item.name;
 
-    // Dukungan tekan lama (long press) untuk tablet & smartphone
     let longPressTimer = null;
     let longPressTriggered = false;
 
@@ -423,7 +533,6 @@ function renderSidebarRooms() {
       if (isMobileViewport()) closeMobileSidebar();
     });
 
-    // Tombol titik 3 di kanan (khusus desktop saat hover)
     const moreBtn = document.createElement("button");
     moreBtn.type = "button";
     moreBtn.className = "sidebar-room-more";
@@ -481,7 +590,6 @@ if (btnCloseRoomTooltip) {
 }
 roomInput.addEventListener("focus", hideRoomTooltip);
 
-// Utilitas: Hash SHA-256 untuk nama Room (case-sensitive)
 async function sha256(text) {
   const encoder = new TextEncoder();
   const data = encoder.encode(text);
@@ -545,7 +653,6 @@ function updateBottomNavState(isPrivate) {
   navPrivateRoom.classList.toggle("active", isPrivate);
 }
 
-// Perbarui tombol Upload <-> Download di Bottom Nav sesuai status seleksi berkas
 function updateBottomNavUploadButton() {
   if (!navUpload) return;
   const hasSelection = selectedIds.size > 0;
@@ -598,6 +705,9 @@ async function switchMode(roomName = "", preserveSearch = false) {
     currentFilesRef = ref(db, "quick_access");
     currentClipsRef = ref(db, "quick_clips");
 
+    if (btnRoomSettings) btnRoomSettings.classList.add("hidden");
+    closeRoomSettingsModal();
+
     modeBanner.classList.remove("is-private");
     if (modeDescCard) {
       modeDescCard.classList.remove("is-private", "hidden");
@@ -624,6 +734,8 @@ async function switchMode(roomName = "", preserveSearch = false) {
     currentFilesRef = ref(db, `rooms/${currentRoomHash}/files`);
     currentClipsRef = ref(db, `rooms/${currentRoomHash}/clips`);
 
+    if (btnRoomSettings) btnRoomSettings.classList.remove("hidden");
+
     modeBanner.classList.add("is-private");
     if (modeDescCard) {
       modeDescCard.classList.add("is-private");
@@ -641,7 +753,6 @@ async function switchMode(roomName = "", preserveSearch = false) {
   const activeKey = currentRoomKey;
   const activeHash = currentRoomHash;
 
-  // Dengarkan perubahan daftar file secara real-time
   onValue(currentFilesRef, async (snapshot) => {
     const val = snapshot.val() || {};
     const now = Date.now();
@@ -683,7 +794,6 @@ async function switchMode(roomName = "", preserveSearch = false) {
     renderExplorer();
   });
 
-  // Dengarkan perubahan Quick Text / Live Clipboard secara real-time
   onValue(currentClipsRef, async (snapshot) => {
     const val = snapshot.val() || {};
     const now = Date.now();
@@ -762,8 +872,12 @@ async function sendQuickText() {
 
   try {
     const now = Date.now();
-    const ttl = currentRoomHash ? ROOM_TTL_MS : QUICK_TTL_MS;
-    const targetRef = currentRoomHash
+    const isRoom = Boolean(currentRoomHash);
+    const roomCfg = isRoom ? loadRoomSettings(currentRoomHash) : null;
+    const ttl = isRoom ? roomCfg.ttlMs : QUICK_TTL_MS;
+    const burnAfter = isRoom ? Boolean(roomCfg.burnAfterRead) : false;
+
+    const targetRef = isRoom
       ? ref(db, `rooms/${currentRoomHash}/clips`)
       : ref(db, "quick_clips");
 
@@ -776,6 +890,7 @@ async function sendQuickText() {
     await set(newClipRef, {
       text: payloadText,
       encrypted: isEncrypted,
+      burnAfter,
       uploadedAt: now,
       expiresAt: now + ttl
     });
@@ -798,7 +913,6 @@ function escapeHtml(text) {
 
 function linkifyText(text) {
   const escaped = escapeHtml(text);
-  // Deteksi pola https://..., http://..., atau www....
   const urlRegex = /\b((?:https?:\/\/|www\.)[^\s<]+)/gi;
   return escaped.replace(urlRegex, (url) => {
     const href = url.startsWith("http://") || url.startsWith("https://")
@@ -833,6 +947,14 @@ function renderClipboard() {
     const metaActions = document.createElement("div");
     metaActions.className = "clip-meta-actions";
 
+    if (item.burnAfter) {
+      const burnTag = document.createElement("span");
+      burnTag.className = "burn-badge";
+      burnTag.textContent = "1x baca";
+      burnTag.title = "Otomatis terhapus setelah disalin";
+      metaActions.appendChild(burnTag);
+    }
+
     const ttlSpan = document.createElement("span");
     ttlSpan.className = "clip-ttl";
     ttlSpan.dataset.expires = item.expiresAt;
@@ -848,6 +970,13 @@ function renderClipboard() {
         showToast("Teks disalin ke clipboard perangkat!");
       } catch {
         prompt("Salin teks berikut:", item.text);
+      }
+
+      if (item.burnAfter) {
+        const targetRef = currentRoomHash
+          ? ref(db, `rooms/${currentRoomHash}/clips/${id}`)
+          : ref(db, `quick_clips/${id}`);
+        await remove(targetRef);
       }
     });
 
@@ -993,6 +1122,9 @@ function renderExplorer() {
     row.dataset.index = index;
 
     const remainingMs = (item.expiresAt || Date.now()) - Date.now();
+    const burnBadgeHtml = item.burnAfter
+      ? `<span class="burn-badge" title="Otomatis terhapus setelah diunduh">1x unduh</span>`
+      : "";
 
     row.innerHTML = `
       <div class="col-check">
@@ -1001,6 +1133,7 @@ function renderExplorer() {
       <div class="col-name" title="${item.name}">
         <span class="file-icon">${getFileIcon(item.name)}</span>
         <span>${item.name}</span>
+        ${burnBadgeHtml}
       </div>
       <div class="col-size">${formatBytes(item.size || 0)}</div>
       <div class="col-ttl" data-expires="${item.expiresAt}">${formatRemaining(remainingMs)}</div>
@@ -1079,9 +1212,12 @@ async function uploadSingleBlob(blob, fileName, fileType) {
   try {
     const dataUrl = await fileToDataURL(blob);
     const now = Date.now();
-    const ttl = currentRoomHash ? ROOM_TTL_MS : QUICK_TTL_MS;
+    const isRoom = Boolean(currentRoomHash);
+    const roomCfg = isRoom ? loadRoomSettings(currentRoomHash) : null;
+    const ttl = isRoom ? roomCfg.ttlMs : QUICK_TTL_MS;
+    const burnAfter = isRoom ? Boolean(roomCfg.burnAfterDownload) : false;
 
-    const targetRef = currentRoomHash
+    const targetRef = isRoom
       ? ref(db, `rooms/${currentRoomHash}/files`)
       : ref(db, "quick_access");
 
@@ -1100,6 +1236,7 @@ async function uploadSingleBlob(blob, fileName, fileType) {
       type: fileType || "application/octet-stream",
       dataUrl: payloadDataUrl,
       encrypted: isEncrypted,
+      burnAfter,
       uploadedAt: now,
       expiresAt: now + ttl
     });
@@ -1148,14 +1285,18 @@ async function handleFolderUpload(fileListObj) {
   }
 }
 
-function downloadSelectedFiles() {
+async function downloadSelectedFiles() {
   if (selectedIds.size === 0) return;
 
+  const idsToDownload = Array.from(selectedIds);
   let delay = 0;
-  selectedIds.forEach((id) => {
-    const item = filesMap[id];
-    if (!item) return;
+  let burnedCount = 0;
 
+  for (const id of idsToDownload) {
+    const item = filesMap[id];
+    if (!item) continue;
+
+    const currentDelay = delay;
     setTimeout(() => {
       const a = document.createElement("a");
       a.href = item.dataUrl;
@@ -1163,11 +1304,27 @@ function downloadSelectedFiles() {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-    }, delay);
+    }, currentDelay);
     delay += 250;
-  });
 
-  showToast(`Mengunduh ${selectedIds.size} berkas...`);
+    if (item.burnAfter) {
+      burnedCount++;
+      setTimeout(async () => {
+        const targetRef = currentRoomHash
+          ? ref(db, `rooms/${currentRoomHash}/files/${id}`)
+          : ref(db, `quick_access/${id}`);
+        await remove(targetRef);
+      }, currentDelay + 500);
+    }
+  }
+
+  selectedIds.clear();
+  updateBottomNavUploadButton();
+  showToast(
+    burnedCount > 0
+      ? `Mengunduh ${idsToDownload.length} berkas (${burnedCount} dihapus setelah diunduh)...`
+      : `Mengunduh ${idsToDownload.length} berkas...`
+  );
 }
 
 async function deleteSelectedFiles() {
@@ -1260,7 +1417,6 @@ btnHome.addEventListener("click", () => {
   if (isMobileViewport()) closeMobileSidebar();
 });
 
-// Event Listeners Bottom Navigation Bar
 if (navQuickAccess) {
   navQuickAccess.addEventListener("click", () => {
     if (currentRoomName) {
