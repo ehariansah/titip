@@ -1333,7 +1333,7 @@ button {
 
 @media (max-width: 1024px) {
   body {
-    padding-bottom: 84px;
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   }
 
   #btnToggleSidebar {
@@ -1377,15 +1377,16 @@ button {
     bottom: 0;
     left: 0;
     right: 0;
-    height: 64px;
+    height: calc(64px + env(safe-area-inset-bottom, 0px));
     background: var(--surface);
     border-top: 1px solid var(--border);
     box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    align-items: end;
+    align-items: stretch;
+    overflow: visible;
     z-index: 70;
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   .bottom-nav-item {
@@ -1398,12 +1399,12 @@ button {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: center;
     gap: 3px;
     color: var(--muted);
     font-size: 0.72rem;
     font-weight: 600;
-    padding: 4px 2px;
+    padding: 6px 2px;
     user-select: none;
     line-height: 1.15;
   }
@@ -1419,12 +1420,17 @@ button {
   }
 
   .bottom-nav-fab {
-    transform: translateY(-10px);
-    color: var(--primary);
     justify-content: flex-end;
+    padding-bottom: 8px;
+    color: var(--primary);
+    overflow: visible;
   }
 
   .bottom-nav-fab .fab-icon {
+    position: absolute;
+    top: -26px;
+    left: 50%;
+    transform: translateX(-50%);
     width: 52px;
     height: 52px;
     border-radius: 999px;
@@ -1448,7 +1454,7 @@ button {
 
   .upload-progress,
   .toast {
-    bottom: 86px;
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
   }
 }
 
