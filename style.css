@@ -1441,13 +1441,9 @@ button {
     transition: background 0.18s ease, box-shadow 0.18s ease;
   }
 
-  .bottom-nav-fab.is-download {
-    color: var(--success);
-  }
-
   .bottom-nav-fab.is-download .fab-icon {
     background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
-    box-shadow: 0 6px 16px rgba(22, 163, 74, 0.32);
+    box-shadow: 0 -10px 10px 0px rgba(15, 23, 42, 0.08);
   }
 
   .upload-progress,
