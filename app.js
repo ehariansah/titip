@@ -98,6 +98,7 @@ if (btnCloseModeDesc && modeDescCard) {
 }
 
 // DOM Bottom Navigation Bar (Mobile & Tablet)
+const navMenu = document.getElementById("navMenu");
 const navQuickAccess = document.getElementById("navQuickAccess");
 const navPrivateRoom = document.getElementById("navPrivateRoom");
 const navUpload = document.getElementById("navUpload");
@@ -373,6 +374,7 @@ function closeMobileSidebar() {
   if (!sidebar || !sidebarBackdrop) return;
   sidebar.classList.remove("mobile-open");
   sidebarBackdrop.classList.add("hidden");
+  if (navMenu) navMenu.classList.remove("active");
 }
 
 function toggleSidebar() {
@@ -381,6 +383,7 @@ function toggleSidebar() {
   if (isMobileViewport()) {
     const isOpen = sidebar.classList.toggle("mobile-open");
     sidebarBackdrop.classList.toggle("hidden", !isOpen);
+    if (navMenu) navMenu.classList.toggle("active", isOpen);
   } else {
     sidebar.classList.toggle("collapsed");
   }
@@ -656,27 +659,35 @@ function updateBottomNavState(isPrivate) {
 function updateBottomNavUploadButton() {
   if (!navUpload) return;
   const hasSelection = selectedIds.size > 0;
+  const iconEl = navUpload.querySelector(".fab-icon");
+  const labelEl = navUpload.querySelector("span:last-child");
 
   if (hasSelection) {
     navUpload.classList.add("is-download");
-    navUpload.innerHTML = `
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        <polyline points="7 10 12 15 17 10"/>
-        <line x1="12" y1="15" x2="12" y2="3"/>
-      </svg>
-      <span>Download</span>
-    `;
+    navUpload.setAttribute("aria-label", "Download");
+    if (iconEl) {
+      iconEl.innerHTML = `
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+      `;
+    }
+    if (labelEl) labelEl.textContent = "Download";
   } else {
     navUpload.classList.remove("is-download");
-    navUpload.innerHTML = `
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        <polyline points="17 8 12 3 7 8"/>
-        <line x1="12" y1="3" x2="12" y2="15"/>
-      </svg>
-      <span>Upload</span>
-    `;
+    navUpload.setAttribute("aria-label", "Upload");
+    if (iconEl) {
+      iconEl.innerHTML = `
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+      `;
+    }
+    if (labelEl) labelEl.textContent = "Upload";
   }
 }
 
@@ -1417,8 +1428,15 @@ btnHome.addEventListener("click", () => {
   if (isMobileViewport()) closeMobileSidebar();
 });
 
+if (navMenu) {
+  navMenu.addEventListener("click", () => {
+    toggleSidebar();
+  });
+}
+
 if (navQuickAccess) {
   navQuickAccess.addEventListener("click", () => {
+    closeMobileSidebar();
     if (currentRoomName) {
       switchMode("");
     }
@@ -1428,6 +1446,7 @@ if (navQuickAccess) {
 
 if (navPrivateRoom) {
   navPrivateRoom.addEventListener("click", () => {
+    closeMobileSidebar();
     window.scrollTo({ top: 0, behavior: "smooth" });
     roomInput.focus();
     roomInput.select();
@@ -1436,6 +1455,7 @@ if (navPrivateRoom) {
 
 if (navUpload) {
   navUpload.addEventListener("click", () => {
+    closeMobileSidebar();
     if (selectedIds.size > 0) {
       downloadSelectedFiles();
     } else {
@@ -1446,6 +1466,7 @@ if (navUpload) {
 
 if (navShare) {
   navShare.addEventListener("click", () => {
+    closeMobileSidebar();
     btnShareLink.click();
   });
 }
