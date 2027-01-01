@@ -1426,11 +1426,11 @@ button {
 
   .bottom-nav-fab .fab-icon {
     position: absolute;
-    top: -30px;
+    top: -32px;
     left: 50%;
     transform: translateX(-50%);
-    width: 60px;
-    height: 60px;
+    width: 64px;
+    height: 64px;
     border-radius: 999px;
     display: grid;
     place-items: center;
